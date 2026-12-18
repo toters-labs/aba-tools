@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Session data tracker</title>
+<meta name="description" content="Free session data tracker for ABA. Count, time and score trials on your phone. Data stays on this device, locked with a PIN.">
+<meta name="theme-color" content="#2b3fcf">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tracker">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9ecf7,#080a14);--card:light-dark(#fff,#151829);--ink:light-dark(#141729,#eef0fa);--mute:light-dark(#585d7d,#a6abc8);--line:light-dark(#dde0ee,#2a2e47);--brand:#2b3fcf;--soft:light-dark(#e6e9ff,#212863);--red:light-dark(#d6402a,#ff7a63);--redbg:light-dark(#fdebe7,#3a1d18);--teal:light-dark(#0a7f70,#3fd0bc);--tealbg:light-dark(#dff4f0,#0f2e2a);--warn:light-dark(#fff4d6,#3a300f);--prac:#8a4b00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--card);position:relative;padding-bottom:110px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:0 16px;background:var(--soft);font-weight:600;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+input,textarea{width:100%;font-size:17px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card)}
+input[type=checkbox]{width:26px;height:26px;flex:none;margin:0}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:700}
+h2{font-size:14px;color:var(--mute);margin:22px 16px 8px;font-weight:600}
+p{margin:0}
+.bar{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));min-height:64px}
+.prac .bar{background:var(--prac)}
+.bar h1{flex:1;padding-left:4px;overflow-wrap:anywhere}
+.bar small{display:block;font-size:13px;font-weight:500;opacity:.85}
+.bar button{background:rgba(255,255,255,.16);color:#fff;min-height:44px;padding:0 14px}
+.strip{display:flex;align-items:center;gap:8px;background:#ffd38a;color:#3a2200;padding:6px 12px;font-size:14px;font-weight:600}
+.strip span{flex:1}.strip button{min-height:36px;background:#3a2200;color:#fff;font-size:14px;border-radius:10px}
+.tip{margin:12px 16px 0;padding:12px 14px;border-radius:14px;background:var(--warn);font-size:15px}
+.tip b{display:block}
+.tip button{margin-top:8px;margin-inline-end:8px;background:var(--brand);color:#fff;min-height:44px}
+.tip button.plain{background:transparent;color:inherit;border:2px solid currentColor}
+.tip ol{margin:6px 0 0;padding-inline-start:20px}
+.rows{margin:0 12px;display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:var(--card);border:2px solid var(--line);padding:12px;min-height:64px;font-weight:400;border-radius:14px}
+.row .av{flex:none;width:46px;height:46px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+.prac .row .av{background:var(--prac)}
+.row .tx{flex:1}
+.row .tx b{display:block;font-size:17px;overflow-wrap:anywhere}
+.row .tx span{font-size:14px;color:var(--mute)}
+.tag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.reduce .tag{background:var(--redbg);color:var(--red)}.teach .tag{background:var(--tealbg);color:var(--teal)}
+.wide{display:block;width:calc(100% - 24px);margin:12px;min-height:54px}
+.primary{background:var(--brand);color:#fff}
+.danger{background:var(--redbg);color:var(--red)}
+.dock{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:6;display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.dock button{flex:1;min-height:58px;font-size:17px}
+.tc{margin:12px;border:2px solid var(--line);border-radius:18px;padding:12px}
+.tc.reduce{border-color:color-mix(in srgb,var(--red) 35%,var(--line))}.tc.teach{border-color:color-mix(in srgb,var(--teal) 35%,var(--line))}
+.th{display:flex;align-items:center;gap:8px;margin-bottom:6px}.th b{flex:1;font-size:18px;overflow-wrap:anywhere}
+.mid{display:flex;align-items:baseline;gap:10px;margin:2px 0 10px}
+.big{font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.sub{flex:1;color:var(--mute);font-size:14px}
+.undo{min-height:44px;background:transparent;border:2px solid var(--line);font-size:14px}
+.hit{width:100%;min-height:76px;font-size:24px}
+.reduce .hit{background:var(--red);color:light-dark(#fff,#1d0904)}
+.hit.on{background:var(--ink);color:var(--card)}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tri button{min-height:72px;font-size:18px;line-height:1.1}
+.tri .c{background:var(--teal);color:light-dark(#fff,#03201c)}.tri .p{background:var(--warn)}.tri .w{background:var(--redbg);color:var(--red)}
+.dots{display:flex;flex-wrap:wrap;gap:4px;min-height:18px;margin:-4px 0 10px}
+.dots i{width:16px;height:16px;border-radius:50%;font-style:normal;font-size:11px;display:grid;place-items:center;font-weight:700}
+.dots .c{background:var(--teal);color:#fff}.dots .p{background:var(--warn);border:1px solid #c9a227}.dots .w{background:var(--redbg);color:var(--red);border:1px solid var(--red)}
+.sheet{position:fixed;inset:0;z-index:9;background:rgba(5,7,20,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.pane{background:var(--card);width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+.pane h3{margin:0 0 4px;font-size:20px;overflow-wrap:anywhere}
+.pane label{display:block;font-weight:600;margin:14px 0 6px}
+.pane label.ck,.ck{display:flex;gap:10px;align-items:flex-start;font-weight:500}
+.hint{font-size:14px;color:var(--mute);margin-top:6px}
+.msg{font-size:15px;color:var(--red);margin-top:8px;min-height:1.5em;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;font-weight:500;background:transparent;border:2px solid var(--line);padding:0 12px}
+.chips button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.btns{display:flex;gap:10px;margin-top:18px;position:sticky;bottom:-16px;background:var(--card);padding:10px 0 16px}.btns button{flex:1;min-height:54px}
+.step{border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}
+.step button{width:100%;margin-top:8px}
+.sum{margin:0 12px;display:grid;gap:8px}
+.sum div{border-inline-start:5px solid var(--line);padding:6px 12px}
+.sum .reduce{border-color:var(--red)}.sum .teach{border-color:var(--teal)}
+.sum b{display:block;overflow-wrap:anywhere}.sum span{color:var(--mute);font-size:15px}
+.abc{margin:0 12px;display:grid;gap:8px;font-size:15px}
+.abc div{background:var(--bg);border-radius:12px;padding:10px 12px;overflow-wrap:anywhere}
+.pick{display:flex;gap:8px;overflow-x:auto;padding:12px}
+.pick button{flex:none;min-height:44px}
+.pick button[aria-pressed=true]{background:var(--brand);color:#fff}
+#chart{display:block;width:calc(100% - 24px);margin:0 12px;height:240px}
+.cap{margin:8px 16px;color:var(--mute);font-size:15px}
+.doc{padding:4px 16px 16px;font-size:16px}
+.doc h3{font-size:18px;margin:20px 0 6px}
+.doc p,.doc li{margin:0 0 8px}
+.doc ul{padding-inline-start:20px;margin:0}
+.pinbox{padding:24px 16px 0;display:grid;gap:12px}
+.pinbox input{font-size:26px;letter-spacing:.3em;text-align:center}
+.hero{padding:28px 16px 8px}
+.hero h1{font-size:30px}
+.hero p{margin-top:10px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:12px 18px;border-radius:12px;z-index:10;max-width:90vw;font-size:15px}
+#toast[hidden]{display:none}
+.foot{margin:24px 16px 0;font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){.hit:active,.tri button:active{transform:scale(.97)}}
+@media print{body,#app{background:#fff;color:#000;max-width:none}.bar,.dock,.noprint,#toast,.strip{display:none!important}#app{padding:0}.doc{font-size:12pt}}
+</style>
+</head>
+<body>
+<div id="app"><p class="cap">Loading…</p></div>
+<div id="sheet" class="sheet" hidden><div class="pane" id="pane"></div></div>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+// ============================================================
+// SETTINGS: change scoring, pick-lists and lock rules here.
+// ============================================================
+const CONFIG = {
+  // Trials: does a "Prompted" try (the child got help) count as correct?
+  // false = percent correct counts only "Correct" (approved 2026-12-17).
+  promptedCountsAsCorrect: false,
+  // Dashed goal line on skill graphs, in percent.
+  goalPercent: 80,
+  // ABC note quick-picks. "B" (the behaviour) comes from the learner's
+  // behaviours to reduce, plus "Other".
+  before: ['Asked to do a task','Told no or to wait','Item taken away','Change of activity','Left alone','Another child nearby','Other'],
+  after: ['Break from the task','Got the item','Attention (talked to)','Ignored (planned)','Redirected','Blocked to keep safe','Other'],
+  // PIN lock.
+  pinMin: 6, pinMax: 12,             // digits
+  lockOptions: [2, 5, 10, 15],       // minutes without a touch before the app locks
+  defaultLockMins: 5,
+  wrongPinFreeTries: 5,              // after this many wrong PINs, wait 30 s, then 60 s, ...
+  pbkdf2Iterations: 600000,          // key-stretching rounds (OWASP 2023 level for PBKDF2-SHA256)
+  eraseWaitSeconds: 60,              // "Forgot PIN -> Erase" only works after this wait
+  // Backups.
+  backupEveryDays: 7,                // weekly backup offer / automatic folder backup
+  // Donations: a plain link (no Ko-fi widget, so the app stays network-free).
+  // Leave empty to hide the link.
+  kofiUrl: ''
+};
+const APP_VERSION = '3 (2026-12-17)';
+// ============================================================
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const KIND={count:'Count',timer:'Timer',trials:'Trials'};
+const KHINT={count:'Tap +1 each time it happens.',timer:'Start and stop a timer for each episode.',trials:'Score each teaching try: correct, prompted or wrong.'};
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const tstr=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const nice=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
+const fmt=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+pad(m):m)+':'+pad(s%60)};
+const pl=(n,w)=>n+' '+w+(n===1?'':'s');
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const daysSince=date=>Math.round((new Date(dstr(new Date()))-new Date(date))/864e5);
+const since=date=>{const n=daysSince(date);return n<=0?'today':n===1?'yesterday':n+' days ago'};
+
+// ---------- storage: IndexedDB in this browser only ----------
+const idb=(()=>{let p;const db=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('aba-tracker',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=(mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv',mode),q=fn(t.objectStore('kv'));t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error)}));
+  return{get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
+// keys: 'vault' = real data, encrypted; 'practice' = fictional demo data (plain); 'meta' = settings, no client data
+
+// ---------- encryption: PBKDF2 (PIN -> key) + AES-256-GCM ----------
+const te=new TextEncoder(),td=new TextDecoder();
+async function deriveKey(pin,salt,iter){const base=await crypto.subtle.importKey('raw',te.encode(pin),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(key,text){const iv=crypto.getRandomValues(new Uint8Array(12));return{iv,ct:new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(text)))}}
+async function unseal(key,iv,ct){return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct)))}
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+
+// ---------- state ----------
+let D=null,KEY=null,MODE=null,VAULT=null,META={};
+const U={view:'boot',lid:null,gid:null,sheet:null,abc:{},nt:null};
+const blank=()=>({app:'aba-data-tracker',version:2,learners:[],live:null,lastBackup:null});
+const bc='BroadcastChannel' in self?new BroadcastChannel('aba-tracker'):null;
+let chain=Promise.resolve();
+function save(){
+  if(!MODE||!D)return chain.then(()=>false);syncTimer();const text=JSON.stringify(D),mode=MODE,key=KEY,v=VAULT;
+  chain=chain.then(async()=>{
+    if(mode==='practice')await idb.set('practice',text);
+    else{const{iv,ct}=await seal(key,text),nv={v:2,salt:v.salt,iter:v.iter,iv,ct};await idb.set('vault',nv);if(VAULT&&VAULT.salt===v.salt)VAULT=nv}
+    bc&&bc.postMessage(mode);return true}).catch(()=>{toast('Could not save. Phone storage may be full.');return false});
+  return chain}
+// Running-timer state for the lock screen: a count and a stop time only, never client data.
+let T={running:0,stopAt:0};
+function syncTimer(){if(MODE!=='real'||!D)return;const x=D.live&&!D.live.sess.stop?D.live.sess:null,n=x?Object.values(x.timers).filter(r=>r.on).length:0;
+  if(n!==T.running||T.stopAt){T={running:n,stopAt:0};idb.set('timer',T).catch(()=>{})}}
+const saveMeta=()=>idb.set('meta',META).catch(()=>{});
+function commit(){save();render()}
+function persist(){try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
+// v1 data (plain, in localStorage) -> v2
+function upgrade(d){d=d||blank();d.version=2;d.learners=(d.learners||[]).map(l=>({...l,code:l.code||l.name||'?',nick:l.nick||'',name:undefined}));if(!('lastBackup' in d))d.lastBackup=null;if(!('live' in d))d.live=null;return d}
+
+const L=()=>D&&D.learners.find(l=>l.id===U.lid);
+const X=()=>D&&D.live&&D.live.sess;
+const lbl=l=>l.code+(l.nick?' · '+l.nick:'');
+const active=l=>l.targets.filter(t=>!t.archived);
+const sorted=ts=>[...ts].sort((a,b)=>a.group===b.group?0:a.group>b.group?1:-1);
+const last=l=>l.sessions.length?l.sessions[l.sessions.length-1]:null;
+const unit=t=>t.kind==='count'?'times':t.kind==='timer'?'min':'% correct';
+const isCorrect=v=>v==='c'||(CONFIG.promptedCountsAsCorrect&&v==='p');
+const minsOf=s=>Math.max(1,Math.round(((s.stop||Date.now())-s.start)/6e4));
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isAndroid=/Android/.test(navigator.userAgent);
+const canFolder='showDirectoryPicker' in self;
+let FOLDER=null; // backup folder the user chose (Chrome on Android and computers)
+const today=()=>dstr(new Date());
+const due=()=>MODE==='real'&&D.learners.some(l=>l.sessions.length)&&(!D.lastBackup||daysSince(D.lastBackup)>=CONFIG.backupEveryDays);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function nextCode(){let n=0;for(const l of D.learners){const m=/^[A-Z]-(\d+)$/i.exec(l.code);if(m)n=Math.max(n,+m[1])}return(MODE==='practice'?'P-':'C-')+String(n+1).padStart(3,'0')}
+
+function val(t,s){
+  if(s.tids&&!s.tids.includes(t.id))return null;
+  if(t.kind==='count')return(s.counts[t.id]||[]).length;
+  if(t.kind==='timer')return Math.round(sum((s.timers[t.id]||{eps:[]}).eps)/6e3)/10;
+  const tr=s.trials[t.id]||[];return tr.length?Math.round(tr.filter(isCorrect).length/tr.length*100):null}
+function result(t,s){
+  if(t.kind==='count'){const n=(s.counts[t.id]||[]).length;return `${pl(n,'time')} · ${(n/minsOf(s)*60).toFixed(1)} per hour`}
+  if(t.kind==='timer'){const e=(s.timers[t.id]||{eps:[]}).eps;return `${pl(e.length,'episode')} · total ${fmt(sum(e))}`}
+  const tr=s.trials[t.id]||[],c=tr.filter(isCorrect).length,p=tr.filter(v=>v==='p').length;
+  return tr.length?`${Math.round(c/tr.length*100)}% correct · ${c} of ${pl(tr.length,'trial')} · ${p} prompted`:'No trials run'}
+
+// ---------- fictional demo learners for practice mode ----------
+function demo(){
+  const now=Date.now(),day=864e5;
+  const mk=(code,nick,targets,series)=>{const l={id:uid(),code,nick,created:dstr(new Date()),targets:targets.map(([name,kind,group])=>({id:uid(),name,kind,group})),sessions:[]};
+    series.forEach((vals,i)=>{const d0=new Date(now-(series.length-i)*2*day);d0.setHours(9+i%3,30,0,0);const start=d0.getTime(),s={id:uid(),date:dstr(new Date(start)),start,stop:start+45*6e4,tids:l.targets.map(t=>t.id),counts:{},timers:{},trials:{},abc:[]};
+      l.targets.forEach((t,j)=>{const v=vals[j];if(t.kind==='count')s.counts[t.id]=Array.from({length:v},(_,k)=>start+(k+1)*6e4);else if(t.kind==='timer')s.timers[t.id]={eps:[v*6e4]};else{const c=Math.round(v/10);s.trials[t.id]=Array.from({length:10},(_,k)=>k<c?'c':k===c?'p':'w')}});
+      if(i%3===0)s.abc.push({a:CONFIG.before[0],b:l.targets[0].name,c:CONFIG.after[3],note:'Fictional example note.',t:start+10*6e4});
+      l.sessions.push(s)});return l};
+  return{app:'aba-data-tracker',version:2,practice:true,live:null,lastBackup:null,learners:[
+    mk('P-101','Robin',[['Hitting','count','reduce'],['Crying','timer','reduce'],['Asks for help','trials','teach'],['Matches colours','trials','teach']],[[14,18,20,40],[12,15,30,50],[13,16,30,45],[10,12,40,60],[11,13,50,70],[8,10,50,70],[7,9,60,80],[5,7,70,80],[4,6,80,90]]),
+    mk('P-102','Kai',[['Running off','count','reduce'],['Waits for turn','trials','teach']],[[6,30],[4,40],[3,50]])]}}
+
+// ---------- views ----------
+const bar=(title,left,right)=>`<div class="bar">${left||''}<h1>${title}</h1>${right||''}</div>${MODE==='practice'?'<div class="strip"><span>Practice mode · fictional learners only</span><button data-a="leavePractice">Leave</button></div>':''}`;
+const back=(v,id)=>`<button data-a="${id?'learner':'go'}" ${id?`data-id="${esc(id)}"`:`data-v="${v}"`} aria-label="Back">‹</button>`;
+const androidTip=()=>isAndroid&&!standalone()&&!META.androidDismissed?`<div class="tip"><b>Keep your data safe on Android.</b><ol><li>Install the app: Chrome menu ⋮ → “Add to Home screen” or “Install app”.</li><li>Clearing Chrome's browsing data with “Cookies and site data” ticked erases this app's data. Save a backup first.</li></ol><button class="plain" data-a="androidOk">Got it</button></div>`:'';
+const iosTip=()=>isIOS&&!standalone()&&!META.iosDismissed?`<div class="tip"><b>Add this app to your Home Screen.</b>On iPhone, Safari can erase a website's saved data after 7 days without a visit. Apps on the Home Screen keep it.<ol><li>Tap the Share button (square with an arrow).</li><li>Tap “Add to Home Screen”.</li><li>Open the tracker from its new icon.</li></ol><button class="plain" data-a="iosOk">Got it</button></div>`:'';
+
+const V={
+fatal(){return `<div class="hero"><h1>Can't open safely</h1><p>This browser can't protect the data with a PIN. Open the tracker in an up-to-date browser, from its https web address.</p></div>`},
+welcome(){
+  return `<div class="hero"><h1>Session data tracker</h1><p>Count behaviours, time them, score teaching trials and keep ABC notes during sessions. Everything stays on this phone, locked with your PIN.</p></div>
+  ${U.legacy?'<div class="tip"><b>Data from the earlier version was found.</b>Set a PIN to lock it. It will be kept.</div>':''}
+  ${iosTip()}${androidTip()}
+  <button class="wide primary" data-a="go" data-v="setpin">Set up with a PIN</button>
+  <button class="wide" data-a="enterPractice">Try practice mode (fictional learners)</button>
+  <button class="wide" data-a="restore">Restore from a backup file</button>
+  <button class="wide" data-a="go" data-v="about">About and privacy</button>`},
+setpin(){
+  return `${bar('Choose a PIN',`<button data-a="go" data-v="welcome" aria-label="Back">‹</button>`)}
+  <div class="pinbox"><p>Your PIN locks the app and scrambles (encrypts) the saved data. Use ${CONFIG.pinMin} to ${CONFIG.pinMax} digits. Longer is safer.</p>
+  <label for="p1"><b>New PIN</b></label><input id="p1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="${CONFIG.pinMax}">
+  <label for="p2"><b>Type it again</b></label><input id="p2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="${CONFIG.pinMax}">
+  <div class="tip" style="margin:0"><b>If you forget your PIN, your data is gone.</b>Nobody can unlock it, not even the people who made this app. A backup file is the only way back, and it opens with the PIN you had when you saved it.</div>
+  <label class="ck"><input type="checkbox" id="pinok"> I understand: a forgotten PIN means lost data unless I have a backup.</label>
+  <p class="msg" id="pmsg"></p>
+  <button class="primary" data-a="setPin" style="min-height:56px">Save PIN</button></div>`},
+lock(){
+  const wait=Math.max(0,Math.ceil((META.waitUntil-Date.now())/1000));
+  return `<div class="hero"><h1>Locked</h1><p>Enter your PIN to open your data.</p></div>
+  <div class="pinbox"><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="${CONFIG.pinMax}" aria-label="PIN" ${U.busy?'disabled':''}>
+  <p class="msg" id="lmsg">${U.busy?'Checking…':wait?`Too many wrong tries. Wait ${wait} seconds.`:esc(U.lmsg||'')}</p>
+  <button class="primary" data-a="unlock" style="min-height:56px" ${U.busy?'disabled':''}>Unlock</button></div>
+  ${T.running?`<h2>Session timer</h2>${T.stopAt?`<p class="cap">Timer stopped at ${tstr(T.stopAt)}. It is saved when you unlock.</p>`:`<button class="wide danger" data-a="stopTimers">Stop running timer${T.running>1?'s ('+T.running+')':''}</button><p class="cap">Stops the timing now; no PIN needed. Nothing about the learner is shown.</p>`}`:''}
+  ${iosTip()}
+  <h2>Other options</h2>
+  <button class="wide" data-a="go" data-v="forgot">Forgot PIN?</button>
+  <button class="wide" data-a="enterPractice">Practice mode (fictional learners)</button>
+  <button class="wide" data-a="go" data-v="about">About and privacy</button>`},
+forgot(){
+  return `${bar('Forgot PIN',back(VAULT?'lock':'welcome'))}
+  <div class="tip"><b>Your data can't be unlocked without the PIN.</b>It is scrambled with a key made from your PIN, and the PIN is not stored anywhere. There is no reset and no recovery.</div>
+  <h2>What you can do</h2>
+  <p class="cap">If you have a backup file, erase this phone's data and restore the backup. The backup opens with the PIN you had when you saved it.</p>
+  <button class="wide danger" data-a="sheet" data-v="erase">Erase all data on this phone</button>
+  <p class="cap">After erasing, choose “Restore from a backup file” or start fresh with a new PIN.</p>`},
+home(){
+  const lv=D.live&&D.learners.find(l=>l.id===D.live.lid),has=D.learners.some(l=>l.sessions.length),old=due()&&META.snooze!==today();
+  return `${bar('Learners','',`${MODE==='real'?'<button data-a="lockNow">Lock</button>':''}<button data-a="go" data-v="more">More</button>`)}
+  ${lv?`<div class="tip"><b>Session in progress with ${esc(lbl(lv))}</b><button data-a="resume">Go back to it</button></div>`:''}
+  ${old?`<div class="tip"><b>Time for this week's backup.</b>${D.lastBackup?'Last backup was '+since(D.lastBackup):'No backup yet'}. If this phone is lost or its browser data is cleared, your data is gone.<br>${FOLDER?`<button data-a="folderSave">Save to “${esc(FOLDER.name)}”</button>`:''}<button data-a="quickBackup">${FOLDER?'Download instead':'Save backup'}</button><button class="plain" data-a="snooze">Not today</button></div>`:''}
+  ${MODE==='real'?iosTip()+androidTip():''}
+  ${MODE==='real'?'<div class="tip"><b>Use client codes, not names.</b>A code like C-014 is safest. Never type a child\'s full name.</div>':''}
+  <h2>Your learners</h2>
+  <div class="rows">${D.learners.map(l=>{const s=last(l);return `<button class="row" data-a="learner" data-id="${esc(l.id)}"><span class="av">${esc(l.code.replace(/[^A-Za-z0-9]/g,'').slice(-3))}</span><span class="tx"><b>${esc(lbl(l))}</b><span>${pl(active(l).length,'target')} · ${s?'last session '+since(s.date):'no sessions yet'}</span></span><span aria-hidden="true">›</span></button>`}).join('')||'<p class="cap">No learners yet. Add one to start.</p>'}</div>
+  <button class="wide" data-a="sheet" data-v="addLearner">+ Add learner</button>
+  ${MODE==='real'?`<p class="foot">Last backup: ${D.lastBackup?nice(D.lastBackup):'never'}. Data stays on this phone only.</p>`:''}`},
+learner(){
+  const l=L(),s=last(l),gone=l.targets.filter(t=>t.archived);
+  const grp=g=>active(l).filter(t=>t.group===g).map(t=>{const v=s&&val(t,s);return `<button class="row ${g}" data-a="editT" data-id="${esc(t.id)}"><span class="tx"><b>${esc(t.name)}</b><span>${v!=null?'Last: '+v+' '+unit(t):'No data yet'} · tap to rename or remove</span></span><span class="tag">${KIND[t.kind]}</span></button>`}).join('')||'<p class="cap">None yet.</p>';
+  const mine=D.live&&D.live.lid===l.id,other=D.live&&!mine;
+  return `${bar(esc(lbl(l)),back('home'),'<button data-a="graph">Graphs</button>')}
+  <h2>Behaviours to reduce</h2><div class="rows">${grp('reduce')}</div>
+  <h2>Skills to teach</h2><div class="rows">${grp('teach')}</div>
+  <button class="wide" data-a="sheet" data-v="addTarget">+ Add target</button>
+  ${gone.length?`<h2>Removed targets</h2><div class="rows">${gone.map(t=>`<div class="row ${t.group}"><span class="tx"><b>${esc(t.name)}</b><span>Past data kept</span></span><button data-a="unarch" data-id="${esc(t.id)}">Bring back</button></div>`).join('')}</div>`:''}
+  <h2>Past sessions</h2><div class="rows">${l.sessions.slice(-5).reverse().map(s=>`<div class="row"><span class="tx"><b>${nice(s.date)} · ${tstr(s.start)}</b><span>${minsOf(s)} min · ${pl(s.abc.length,'ABC note')}</span></span></div>`).join('')||'<p class="cap">None yet.</p>'}</div>
+  <div class="dock">${mine?'<button class="primary" data-a="resume">Resume session</button>':other?'<button disabled>Another session is running</button>':`<button class="primary" data-a="start" ${active(l).length?'':'disabled'}>Start session</button>`}</div>`},
+session(){
+  const l=L(),x=X();
+  return `${bar(`${esc(lbl(l))}<small>Session <span data-tick="clock">${fmt(Date.now()-x.start)}</span></small>`,`<button data-a="learner" data-id="${esc(l.id)}" aria-label="Back (session keeps running)">‹</button>`,'<button data-a="end">End</button>')}
+  ${sorted(l.targets).filter(t=>x.tids.includes(t.id)).map(card).join('')}
+  <div class="dock"><button data-a="sheet" data-v="abc">ABC note${x.abc.length?' ('+x.abc.length+')':''}</button><button class="primary" data-a="end">End session</button></div>`},
+summary(){
+  const l=L(),x=X();
+  return `${bar(`Session summary<small>${esc(lbl(l))} · ${minsOf(x)} min</small>`)}
+  <h2>Results</h2><div class="sum">${sorted(l.targets).filter(t=>x.tids.includes(t.id)).map(t=>`<div class="${t.group}"><b>${esc(t.name)}</b><span>${result(t,x)}</span></div>`).join('')}</div>
+  <h2>ABC notes</h2><div class="abc">${x.abc.map(abcLine).join('')||'<p class="cap">No ABC notes this session.</p>'}</div>
+  <button class="wide" data-a="back">Back to session</button>
+  <button class="wide danger" data-a="sheet" data-v="discard">Discard this session</button>
+  <div class="dock"><button class="primary" data-a="saveSess">Save session</button></div>`},
+graph(){
+  const l=L(),ts=l.targets.filter(t=>!t.archived||l.sessions.some(s=>val(t,s)!=null)),t=ts.find(t=>t.id===U.gid)||ts[0];U.gid=t&&t.id;
+  const pts=t?l.sessions.filter(s=>val(t,s)!=null):[];
+  return `${bar(`${esc(lbl(l))}<small>Graphs</small>`,back('',l.id))}
+  <div class="pick">${ts.map(x=>`<button data-a="gpick" data-id="${esc(x.id)}" aria-pressed="${x===t}">${esc(x.name)}${x.archived?' (removed)':''}</button>`).join('')}</div>
+  ${t?`<svg id="chart" role="img" aria-label="${esc(t.name)} by session"></svg><p class="cap">Each dot is one session. ${esc(t.name)}: ${t.kind==='count'?'times per session':t.kind==='timer'?'total minutes per session':'percent correct'+(CONFIG.promptedCountsAsCorrect?'':' without help')+'. Dashed line: goal of '+CONFIG.goalPercent+'%.'}</p>
+  <h2>Recent sessions</h2><div class="sum">${pts.slice(-5).reverse().map(s=>`<div class="${t.group}"><b>${nice(s.date)} · ${tstr(s.start)}</b><span>${val(t,s)} ${unit(t)}</span></div>`).join('')||'<p class="cap">No sessions yet.</p>'}</div>`:'<p class="cap">Add a target first.</p>'}`},
+more(){
+  const r=(a,v,b,s)=>`<button class="row" data-a="${a}" ${v?`data-v="${v}"`:''}><span class="tx"><b>${b}</b><span>${s}</span></span><span aria-hidden="true">›</span></button>`;
+  return `${bar('More',back('home'))}<h2>Data</h2><div class="rows">
+  ${r('go','data','Backup, export and wipe',MODE==='practice'?'Spreadsheets of practice data, reset practice':'Save or restore a backup, spreadsheets, export then wipe')}
+  ${MODE==='real'?r('go','settings','PIN and lock','Change PIN, lock timer'):''}
+  ${MODE==='real'?r('enterPractice','','Practice mode','Fictional learners for classes and new staff'):''}
+  </div><h2>Information</h2><div class="rows">
+  ${r('go','about','About and privacy','Data stays on this phone')}
+  ${r('go','clinic','For clinics','One printable page on how data is kept')}</div>`},
+settings(){
+  return `${bar('PIN and lock',back('more'))}
+  <h2>Lock after this long without a touch</h2>
+  <div class="chips" style="margin:0 16px">${CONFIG.lockOptions.map(m=>`<button data-a="lockMins" data-v="${m}" aria-pressed="${META.lockMins===m}">${m} minutes</button>`).join('')}</div>
+  <p class="cap">A running session keeps going while locked; timers keep counting.</p>
+  <button class="wide" data-a="sheet" data-v="changePin">Change PIN</button>
+  <button class="wide" data-a="lockNow">Lock now</button>`},
+data(){
+  const P=MODE==='practice';
+  return `${bar('Backup and export',back('more'))}
+  ${P?'<div class="tip"><b>Practice data is fictional.</b>It is kept apart from real data and is never in real backups.</div><button class="wide" data-a="sheet" data-v="resetPractice">Reset practice data</button>':
+  `<div class="tip"><b>Your data lives only on this phone.</b>Clearing browser data or losing the phone erases it. Save a backup file weekly. Last backup: ${D.lastBackup?nice(D.lastBackup):'never'}.</div>
+  <h2>Move to a new phone</h2>
+  <button class="wide primary" data-a="sheet" data-v="backupChoice" ${D.learners.length?'':'disabled'}>Save backup file</button>
+  <button class="wide" data-a="restore">Restore from backup file</button>
+  <h2>Automatic weekly backup</h2>
+  ${canFolder?(FOLDER?`<p class="cap">Every ${CONFIG.backupEveryDays} days the app saves a locked backup to the folder “${esc(FOLDER.name)}” when you open it. If Chrome asks for permission again, the weekly reminder lets you allow it with one tap.</p>
+  <button class="wide" data-a="folderSave">Save to the folder now</button><button class="wide" data-a="forgetFolder">Stop using this folder</button>`:
+  `<p class="cap">Pick a folder once and the app saves a locked backup there every ${CONFIG.backupEveryDays} days when you open it (Chrome may sometimes ask you to allow it again). Choose one that is not inside the browser, such as Documents.</p><button class="wide" data-a="pickFolder">Choose a backup folder</button>`)
+  :`<p class="cap">This browser can't save to a folder by itself, so the app offers a one-tap backup every ${CONFIG.backupEveryDays} days instead.</p>`}`}
+  <h2>Spreadsheet (CSV)</h2>
+  <p class="cap">Spreadsheet files are <b>not</b> locked. Move them to your clinic's records and delete them from the phone.</p>
+  <div class="rows">${D.learners.map(l=>`<button class="row" data-a="csv" data-id="${esc(l.id)}"><span class="tx"><b>${esc(lbl(l))}</b><span>${pl(l.sessions.length,'session')}</span></span><span class="tag">Export</span></button>`).join('')||'<p class="cap">No learners yet.</p>'}</div>
+  ${D.learners.length?`<h2>Export, then wipe from this phone</h2>
+  <p class="cap">For when a client finishes or you hand in the phone. You save the file first, check it, then the data is erased here.</p>
+  <div class="rows">${D.learners.map(l=>`<button class="row" data-a="wipe" data-id="${esc(l.id)}"><span class="tx"><b>${esc(lbl(l))}</b><span>Export, then wipe</span></span><span aria-hidden="true">›</span></button>`).join('')}
+  <button class="row danger" data-a="wipe" data-id="*"><span class="tx"><b>All learners</b><span>Export everything, then wipe the phone</span></span></button></div>
+  <h2>Delete without exporting</h2>
+  <div class="rows">${D.learners.map(l=>`<button class="row danger" data-a="askdel" data-id="${esc(l.id)}"><span class="tx"><b>Delete ${esc(lbl(l))}</b><span>All targets and sessions</span></span></button>`).join('')}<button class="row danger" data-a="askdel" data-id="*"><span class="tx"><b>Delete everything</b><span>Every learner and session</span></span></button></div>`:''}`},
+about(){
+  return `${bar('About and privacy',back(MODE?'more':VAULT?'lock':'welcome'))}<div class="doc">
+  <h3>Your data never leaves this phone.</h3>
+  <p>No server, no account, no analytics, no crash reports, no ads, no web fonts. A security rule built into the page (a Content-Security-Policy with <code>connect-src 'none'</code>) stops it from sending anything anywhere. After the first visit it works with no internet at all. When you are online, the browser only re-downloads the app's own files from its own web address to keep it up to date; none of your data goes with that.</p>
+  <p class="noprint"><button data-a="testBlock">Test the block now</button></p><p class="msg" id="blk" style="color:var(--teal)"></p>
+  <h3>Where your data is</h3>
+  <p>Only in this browser on this phone. Real data is locked with your PIN and scrambled (AES-256 encryption). Practice data is fictional and kept separately. Nobody else, including the makers, can see any of it.</p>
+  <h3>Keep it safe</h3>
+  <ul><li>Use client codes, not names or initials.</li><li>Save a backup file weekly.</li><li>${isIOS?'On iPhone, open it from your Home Screen, not a Safari tab.':'Install it to your home screen from the browser menu.'}</li><li>On Android, clearing Chrome's browsing data with “Cookies and site data” ticked erases this app's data. Save a backup first.</li><li>Forgetting your PIN means the data is lost unless you have a backup.</li></ul>
+  <h3>Free, for real</h3>
+  <p>Everything in this app is free: no ads, no accounts, no paywalls, no locked features. It is made in spare time, for the fun of it.${CONFIG.kofiUrl?` If it helped you, you can <a href="${esc(CONFIG.kofiUrl)}" target="_blank" rel="noopener noreferrer">support this project (Ko-fi)</a>.`:''}</p>
+  <h3>Not affiliated</h3>
+  <p>Not affiliated with, sponsored or endorsed by the Behavior Analyst Certification Board® (BACB®). A free tool made for people who work in ABA. Not legal or clinical advice.</p>
+  <p class="hint">Version ${APP_VERSION}</p></div>
+  <button class="wide" data-a="go" data-v="clinic">For clinics: printable page</button>`},
+clinic(){
+  return `${bar('For clinics',back(MODE?'more':'about'),'<button data-a="print">Print</button>')}<div class="doc">
+  <h3>Session data tracker: how client data is kept</h3>
+  <p class="hint">A one-page summary for a supervisor, privacy officer or IT person. This is not legal advice. Your clinic decides whether staff may use it.</p>
+  <h3>What it stores</h3>
+  <p>Client codes (and an optional nickname), the behaviours and skills being tracked, and session data: counts with times, timed episodes, trial results, ABC notes (including free-text notes), and session dates and times. Codes plus dates can still count as protected health information, so treat the phone as holding client records.</p>
+  <h3>Where it is stored</h3>
+  <p>Only in the web browser on the staff member's phone (IndexedDB). There is no server, no account and no cloud copy. The makers never receive any data.</p>
+  <h3>Encryption and lock</h3>
+  <ul><li>Data is encrypted with AES-256-GCM. The key is made from the user's PIN (${CONFIG.pinMin}–${CONFIG.pinMax} digits) with PBKDF2-SHA-256, ${CONFIG.pbkdf2Iterations.toLocaleString()} rounds. The PIN itself is never stored.</li>
+  <li>The app locks after ${CONFIG.lockOptions[0]}–${CONFIG.lockOptions[CONFIG.lockOptions.length-1]} minutes without a touch (user's choice, default ${CONFIG.defaultLockMins}). Wrong PINs cause growing waits (up to about half an hour); the data is never erased automatically.</li>
+  <li>Limits: someone with a copy of the phone's browser storage and strong computers could guess a short PIN. The phone's own passcode and device encryption remain the main protection. Longer PINs are safer.</li>
+  <li>A forgotten PIN cannot be reset. The data is lost unless there is a backup. Erasing without the PIN needs a ${CONFIG.eraseWaitSeconds}-second wait and a typed confirmation.</li>
+  <li>If the app locks while a duration timer runs, the lock screen offers “Stop running timer” without the PIN. It shows nothing about the learner.</li></ul>
+  <h3>Backups and exports</h3>
+  <ul><li>Backup files are encrypted by default with the PIN in use when they were saved, so a backup left in a Downloads folder or synced to a cloud drive cannot be read without that PIN. The user can choose an unlocked backup instead, after a warning.</li>
+  <li>On Chrome (Android and computers) the user can pick a folder; the app then saves an encrypted backup there every ${CONFIG.backupEveryDays} days. Elsewhere it offers a one-tap backup every ${CONFIG.backupEveryDays} days. Backup files stay where they were saved until the user deletes them, so wiping the app does not remove them. If Chrome asks again for folder permission, the weekly reminder offers it with one tap.</li>
+  <li>Spreadsheet (CSV) exports are <b>not</b> encrypted, so they open in Excel or Google Sheets. Move them into the clinic's records system and delete them from the phone.</li></ul>
+  <h3>No data leaves the phone</h3>
+  <p>The page cannot send anything: no analytics, crash reports, ads or web fonts. A Content-Security-Policy with <code>connect-src 'none'</code> blocks outgoing connections. When online, the browser only re-downloads the app's own files from its own web address to stay up to date; no data is sent with that. To check: open About and tap “Test the block”, or use the app in airplane mode.</p>
+  <h3>How to wipe</h3>
+  <ul><li><b>Export, then wipe:</b> asks the user to save a spreadsheet (for all learners it also offers a backup), to confirm the file saved, then erases the data from the phone.</li>
+  <li><b>Delete:</b> one client, or everything.</li>
+  <li>Clearing the browser's data for the site (on Android: Chrome's “Cookies and site data”), or removing the home-screen app, also erases everything.</li></ul>
+  <h3>What it does not do</h3>
+  <p>No sharing between staff, no syncing, no audit log, no remote wipe of a lost phone. It is a personal data sheet, not an electronic health record.</p>
+  <h3>Suggested clinic rules</h3>
+  <ul><li>Phone passcode and auto-lock on; system updates installed.</li><li>Client codes only, no names or initials.</li><li>Weekly backups kept where the clinic approves.</li><li>Export, then wipe, when a client is discharged or the staff member leaves.</li></ul>
+  <p class="hint">Not affiliated with the Behavior Analyst Certification Board®. Version ${APP_VERSION}.</p></div>`}};
+
+const abcLine=n=>`<div><b>${esc(n.b||'Behaviour')}</b> · ${tstr(n.t)} · before: ${esc(n.a||'–')} · after: ${esc(n.c||'–')}${n.note?'<br>'+esc(n.note):''}</div>`;
+
+function card(t){
+  const x=X(),g=t.group,id=esc(t.id),head=`<div class="th"><b>${esc(t.name)}</b><span class="tag">${KIND[t.kind]}</span></div>`;
+  if(t.kind==='count'){const n=(x.counts[t.id]||[]).length;
+    return `<div class="tc ${g}">${head}<div class="mid"><span class="big">${n}</span><span class="sub">${n===1?'time':'times'}</span><button class="undo" data-a="undo" data-id="${id}" ${n?'':'disabled'}>Undo</button></div><button class="hit" data-a="count" data-id="${id}">+1</button></div>`}
+  if(t.kind==='timer'){const r=x.timers[t.id]||{eps:[]};
+    return `<div class="tc ${g}">${head}<div class="mid"><span class="big" data-tick="t" data-id="${id}">${fmt(r.on?Date.now()-r.on:0)}</span><span class="sub">${pl(r.eps.length,'episode')} · total ${fmt(sum(r.eps))}</span><button class="undo" data-a="undo" data-id="${id}" ${r.on||r.eps.length?'':'disabled'}>Undo</button></div><button class="hit ${r.on?'on':''}" data-a="timer" data-id="${id}">${r.on?'Stop':'Start'}</button></div>`}
+  const tr=x.trials[t.id]||[],c=tr.filter(isCorrect).length,p=tr.filter(v=>v==='p').length;
+  return `<div class="tc ${g}">${head}<div class="mid"><span class="big">${tr.length?Math.round(c/tr.length*100)+'%':'–'}</span><span class="sub">${c} of ${tr.length} correct${p?' · '+p+' prompted':''}</span><button class="undo" data-a="undo" data-id="${id}" ${tr.length?'':'disabled'}>Undo</button></div>
+  <div class="dots" aria-hidden="true">${tr.slice(-20).map(v=>`<i class="${v}">${v==='c'?'+':v==='p'?'P':'−'}</i>`).join('')}</div>
+  <div class="tri"><button class="c" data-a="trial" data-v="c" data-id="${id}">+<br>Correct</button><button class="p" data-a="trial" data-v="p" data-id="${id}">P<br>Prompted</button><button class="w" data-a="trial" data-v="w" data-id="${id}">−<br>Wrong</button></div></div>`}
+
+const pinField=(id,label,ac)=>`<label for="${id}">${label}</label><input id="${id}" type="password" inputmode="numeric" autocomplete="${ac}" maxlength="${CONFIG.pinMax}">`;
+const SH={
+addLearner(){return `<h3>Add a learner</h3><p class="hint">Use your clinic's client code. No names, initials, birthdays or school names.</p>
+  <label for="lc">Client code</label><input id="lc" maxlength="16" autocomplete="off" value="${esc(nextCode())}">
+  <label for="lnk">Nickname (optional)</label><input id="lnk" maxlength="16" autocomplete="off" placeholder="Only if it helps you; leave blank if unsure">
+  <p class="msg" id="lnw" role="status"></p>
+  <div class="btns"><button data-a="close">Cancel</button><button class="primary" data-a="addL">Add</button></div>`},
+addTarget(){const d=U.nt||(U.nt={group:'reduce',kind:'count'});
+  return `<h3>Add a target</h3><label for="tn">Name</label><input id="tn" maxlength="40" autocomplete="off" placeholder="For example Hitting or Asks for help">
+  <label>This is a</label><div class="chips">${[['reduce','Behaviour to reduce'],['teach','Skill to teach']].map(([k,v])=>`<button data-a="nt" data-f="group" data-v="${k}" aria-pressed="${d.group===k}">${v}</button>`).join('')}</div>
+  <label>Record it by</label><div class="chips">${Object.keys(KIND).map(k=>`<button data-a="nt" data-f="kind" data-v="${k}" aria-pressed="${d.kind===k}">${KIND[k]}</button>`).join('')}</div>
+  <p class="hint">${KHINT[d.kind]}</p>
+  <div class="btns"><button data-a="close">Cancel</button><button class="primary" data-a="addT">Add</button></div>`},
+editTarget(){const t=L().targets.find(t=>t.id===U.tid);
+  return U.rm?`<h3>Remove “${esc(t.name)}”?</h3><p class="hint">It stops showing in new sessions. Past data stays in graphs and spreadsheets, and you can bring it back later.</p>
+  <div class="btns"><button data-a="close">Cancel</button><button class="danger" data-a="rmT">Remove</button></div>`:
+  `<h3>Edit target</h3><label for="en">Name</label><input id="en" maxlength="40" autocomplete="off" value="${esc(t.name)}">
+  <p class="hint">${KIND[t.kind]} · ${t.group==='reduce'?'behaviour to reduce':'skill to teach'}. Renaming keeps all past data.</p>
+  <button class="wide danger" style="margin:16px 0 0;width:100%" data-a="askRm">Remove this target</button>
+  <div class="btns"><button data-a="close">Cancel</button><button class="primary" data-a="renT">Save</button></div>`},
+abc(){const l=L(),n=U.abc,bs=[...active(l).filter(t=>t.group==='reduce').map(t=>t.name),'Other'];
+  const grp=(f,arr)=>`<div class="chips">${arr.map((o,i)=>`<button data-a="abcpick" data-f="${f}" data-i="${i}" aria-pressed="${n[f]===o}">${esc(o)}</button>`).join('')}</div>`;
+  return `<h3>ABC note</h3><p class="hint">What happened just before, the behaviour, and what happened right after.</p>
+  <label>A · Before</label>${grp('a',CONFIG.before)}<label>B · Behaviour</label>${grp('b',bs)}<label>C · After</label>${grp('c',CONFIG.after)}
+  <label for="abcn">Note (optional)</label><textarea id="abcn" rows="2" maxlength="500" placeholder="No names, please"></textarea>
+  <div class="btns"><button data-a="close">Cancel</button><button class="primary" data-a="abcSave">Save note</button></div>`},
+discard(){return `<h3>Discard this session?</h3><p class="hint">Everything recorded in this session will be thrown away. It cannot be undone.</p>
+  <div class="btns"><button data-a="close">Keep it</button><button class="danger" data-a="discard">Discard</button></div>`},
+restorePin(){return `<h3>Open the backup</h3><p class="hint">This backup is locked. Enter the PIN that was in use when it was saved${U.pending.saved?' ('+nice(U.pending.saved)+')':''}.</p>
+  ${pinField('rp','Backup PIN','off')}<p class="msg" id="rmsg"></p>
+  <div class="btns"><button data-a="close">Cancel</button><button class="primary" data-a="openBackup">Open</button></div>`},
+restore(){const b=U.pendingData,n=sum(b.learners.map(l=>l.sessions.length));return `<h3>Restore this backup?</h3><p class="hint">Backup from ${U.pending.saved?nice(U.pending.saved):'an unknown date'}: ${pl(b.learners.length,'learner')}, ${pl(n,'session')}.</p>
+  ${MODE==='real'?`<p class="hint"><b>This replaces everything now on this phone</b> (${pl(D.learners.length,'learner')}). Save a backup of this phone first if you may need it.</p>`:(U.pendingPin?'<p class="hint">Your PIN on this phone will be the backup\'s PIN.</p>':`<p class="hint">This ${U.pending&&U.pending.version>=2?'':'older '}backup is not locked. You will choose a PIN next.</p>`)+(U.legacy?`<p class="hint"><b>This phone also has ${pl(U.legacy.learners.length,'learner')} from the earlier version.</b> Restoring does not include them. To keep them, cancel, set a PIN first and save a backup.</p>`:'')}
+  <div class="btns"><button data-a="close">Cancel</button><button class="primary" data-a="doRestore">${MODE==='real'?'Replace and restore':'Restore'}</button></div>`},
+wipe(){const all=U.wipeId==='*',l=!all&&D.learners.find(l=>l.id===U.wipeId),name=all?'all learners':esc(lbl(l));
+  return `<h3>Export, then wipe ${name}</h3>
+  <div class="step"><b>1. Save the data</b><p class="hint">The spreadsheet is not locked; move it to your clinic's records.${all&&MODE==='real'?' The backup file is locked with your PIN.':''}</p>
+  <button class="primary" data-a="wipeCsv">Save spreadsheet (CSV)</button>${all&&MODE==='real'?'<button data-a="wipeBackup">Save backup file</button>':''}</div>
+  <div class="step"><b>2. Check it saved</b><p class="hint">Open your Downloads${isIOS?' (Files app → Downloads)':''} and make sure the file is there and opens.</p>
+  <label class="ck" style="margin-top:8px"><input type="checkbox" id="wok" ${U.wipeSaved?'':'disabled'}> I checked: the file is saved.</label></div>
+  <p class="hint"><b>Old backup files still hold this data</b> (in Downloads${FOLDER?' and in the folder “'+esc(FOLDER.name)+'”':''}). Delete them or move them to your clinic's records.</p>
+  <div class="btns"><button data-a="close">Cancel</button><button class="danger" id="wgo" data-a="doWipe" disabled>Wipe from phone</button></div>`},
+del(){const all=U.delId==='*',l=!all&&D.learners.find(l=>l.id===U.delId),word=all?'DELETE':l.code;
+  return `<h3>${all?'Delete everything?':'Delete '+esc(lbl(l))+'?'}</h3><p class="hint">${all?'This removes every learner and session from this phone.':'This removes '+esc(l.code)+', '+pl(l.targets.length,'target')+' and '+pl(l.sessions.length,'session')+' from this phone.'} It cannot be undone.</p>
+  <label for="delin">Type ${esc(word)} to confirm</label><input id="delin" autocomplete="off" data-word="${esc(word)}">
+  <div class="btns"><button data-a="close">Cancel</button><button class="danger" id="delgo" data-a="del" disabled>Delete</button></div>`},
+backupChoice(){return `<h3>Save a backup file</h3>
+  <div class="step"><b>Locked with your PIN (recommended)</b><p class="hint">Safe if the file ends up in a cloud drive. Opens with the PIN you have now.</p><button class="primary" data-a="backup" data-v="locked">Save locked backup</button></div>
+  <div class="step"><b>Unlocked</b><p class="hint">Anyone who gets the file can read every client code, date and note in it. Phones often copy Downloads to iCloud or Google Drive. Only choose this if your clinic allows it.</p><button data-a="backup" data-v="open">Save unlocked backup</button></div>
+  <div class="btns"><button data-a="close">Cancel</button></div>`},
+erase(){const w=Math.max(0,Math.ceil((U.eraseAt-Date.now())/1000));return `<h3>Erase all data on this phone?</h3><p class="hint">Every learner and session on this phone is erased for good. Practice data is not touched. Only do this if you have a backup or accept losing the data.</p>
+  <p class="msg" id="ewait">${w?`Wait ${w} seconds before you can erase.`:''}</p>
+  <label for="delin">Type ERASE to confirm</label><input id="delin" autocomplete="off" data-word="ERASE">
+  <div class="btns"><button data-a="close">Cancel</button><button class="danger" id="delgo" data-a="doErase" disabled>Erase</button></div>`},
+changePin(){return `<h3>Change PIN</h3>${pinField('cp0','Current PIN','current-password')}${pinField('cp1','New PIN','new-password')}${pinField('cp2','New PIN again','new-password')}
+  <p class="hint">Backups saved before today still open with the old PIN. Save a new backup after changing it.</p><p class="msg" id="cmsg"></p>
+  <div class="btns"><button data-a="close">Cancel</button><button class="primary" data-a="doChangePin">Change</button></div>`},
+resetPractice(){return `<h3>Reset practice data?</h3><p class="hint">Practice learners go back to the starting examples. Real data is not touched.</p>
+  <div class="btns"><button data-a="close">Cancel</button><button class="primary" data-a="doResetPractice">Reset</button></div>`}};
+
+function render(keep){
+  document.body.className=MODE==='practice'?'prac':'';
+  if(!keep){$('#app').innerHTML=V[U.view]();if(U.view==='graph')draw()}
+  const sh=$('#sheet');
+  if(U.sheet){$('#pane').innerHTML=SH[U.sheet]();sh.hidden=false;const f=$('#pane input:not([type=checkbox])');f&&f.focus()}else{sh.hidden=true;$('#pane').innerHTML=''}
+  if(!keep&&!U.sheet){const f=$('#pin,#p1');f&&f.focus()}
+}
+function go(v){if(v!=='setpin')clearPending();U.view=v;U.sheet=null;render();scrollTo(0,0)}
+function sheetOnly(){$('#pane').innerHTML=SH[U.sheet]()}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2800)}
+function buzz(){try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
+function looksName(v){return/^\s*[A-Za-z][a-z]{2,}\s+[A-Za-z][a-z]{2,}/.test(v)}
+function looksInitials(v){return/^\s*[A-Za-z]\.?\s?[A-Za-z]\.?\s*$/.test(v)}
+function download(name,text,type){const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+const fileName=s=>s.replace(/[^A-Za-z0-9-]+/g,'')||'learner';
+const csvCell=c=>{c=c==null?'':String(c);if(/^[=+\-@\t\r]/.test(c)&&!/^-?\d+(\.\d+)?$/.test(c))c="'"+c;return/[",\n\r]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c};
+const pinOk=p=>new RegExp(`^\\d{${CONFIG.pinMin},${CONFIG.pinMax}}$`).test(p);
+
+const CSV_HEAD=['client_code','nickname','date','time','session_minutes','target','type','group','value','unit','correct','prompted','wrong','trials','episodes','abc_before','abc_behaviour','abc_after','note','target_removed'];
+function csvRows(l){const rows=[];
+  for(const s of l.sessions){
+    for(const t of sorted(l.targets)){const v=val(t,s);if(v==null)continue;
+      const r=[l.code,l.nick,s.date,tstr(s.start),minsOf(s),t.name,KIND[t.kind],t.group,v,unit(t),'','','','','','','','','',t.archived?'yes':''];
+      if(t.kind==='trials'){const tr=s.trials[t.id]||[];r[10]=tr.filter(isCorrect).length;r[11]=tr.filter(x=>x==='p').length;r[12]=tr.filter(x=>x==='w').length;r[13]=tr.length}
+      if(t.kind==='timer')r[14]=(s.timers[t.id]||{eps:[]}).eps.length;
+      rows.push(r)}
+    for(const n of s.abc)rows.push([l.code,l.nick,s.date,tstr(n.t),minsOf(s),'','ABC note','','','','','','','','',n.a||'',n.b||'',n.c||'',n.note||'',''])}
+  return rows}
+const csvText=ls=>'﻿'+[CSV_HEAD,...ls.flatMap(csvRows)].map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';
+function exportCsv(ls){const today=dstr(new Date()),name=(MODE==='practice'?'PRACTICE-':'')+(ls.length===1?fileName(ls[0].code):'all-learners')+'-sessions-'+today+'.csv';download(name,csvText(ls),'text/csv;charset=utf-8');toast('Spreadsheet saved to Downloads')}
+async function backupFile(locked){const day=today();
+  if(!locked)return{name:'tracker-backup-UNLOCKED-'+day+'.json',text:JSON.stringify({app:'aba-data-tracker',version:2,saved:day,encrypted:false,learners:D.learners})};
+  const{iv,ct}=await seal(KEY,JSON.stringify({learners:D.learners}));
+  return{name:'tracker-backup-'+day+'.json',text:JSON.stringify({app:'aba-data-tracker',version:2,saved:day,encrypted:true,kdf:{name:'PBKDF2',hash:'SHA-256',iterations:VAULT.iter,salt:b64(VAULT.salt)},cipher:{name:'AES-GCM',iv:b64(iv)},data:b64(ct)})}}
+async function makeBackup(locked=true){const f=await backupFile(locked);download(f.name,f.text,'application/json');D.lastBackup=today();commit();toast((locked?'Locked':'Unlocked')+' backup saved to Downloads')}
+async function writeToFolder(ask){
+  if(!FOLDER||MODE!=='real')return false;const o={mode:'readwrite'};let p=await FOLDER.queryPermission(o);
+  if(p!=='granted'&&ask)p=await FOLDER.requestPermission(o);if(p!=='granted')return false;
+  const f=await backupFile(true),fh=await FOLDER.getFileHandle(f.name,{create:true}),w=await fh.createWritable();await w.write(f.text);await w.close();
+  D.lastBackup=today();save();return true}
+async function autoBackup(){if(!FOLDER||!due())return;try{if(await writeToFolder(false)){render();toast('Weekly backup saved to “'+FOLDER.name+'”')}}catch(e){}}
+async function applyStop(){
+  T=await idb.get('timer').catch(()=>null)||{running:0,stopAt:0};const at=T.stopAt;
+  if(at&&D.live&&!D.live.sess.stop){for(const r of Object.values(D.live.sess.timers))if(r.on&&r.on<at){r.eps.push(at-r.on);r.on=0}}
+  syncTimer()}
+function validData(b){
+  return b&&Array.isArray(b.learners)&&b.learners.every(l=>l&&typeof l.id==='string'&&(typeof l.code==='string'||typeof l.name==='string')&&(l.nick==null||typeof l.nick==='string')&&Array.isArray(l.targets)&&Array.isArray(l.sessions)&&l.targets.every(t=>t&&typeof t.id==='string'&&KIND[t.kind]&&(t.group==='reduce'||t.group==='teach'))&&l.sessions.every(s=>s&&typeof s.start==='number'&&typeof s.date==='string'&&s.counts&&s.timers&&s.trials&&Array.isArray(s.abc)))}
+
+async function setupVault(pin,data){
+  const had=await idb.get('vault');if(had){VAULT=had;return 'exists'}
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iter=CONFIG.pbkdf2Iterations,fromLegacy=data===U.legacy;
+  KEY=await deriveKey(pin,salt,iter);VAULT={v:2,salt,iter};D=upgrade(data);MODE='real';
+  if(!await save()){D=null;KEY=null;MODE=null;VAULT=null;return 'failed'}
+  if(fromLegacy){try{localStorage.removeItem('aba-tracker-v1')}catch(e){}U.legacy=null}persist();return 'ok'}
+function vaultMsg(r){if(r==='exists'){go('lock');toast('A PIN was already set in another tab. Unlock with that PIN.')}else toast('Could not save. Phone storage may be full.')}
+const clearPending=()=>{U.pending=U.pendingData=U.pendingPin=null;U.restoreToPin=false};
+function lock(){if(MODE==='real'){if(!/^(lock|welcome)$/.test(U.view))U.after=U.view;syncTimer()}D=null;KEY=null;MODE=null;U.sheet=null;U.lmsg='';go(VAULT?'lock':'welcome')}
+function afterOpen(){
+  if(D.live){U.lid=D.live.lid;return go(D.live.sess.stop?'summary':'session')}
+  const v=U.after;U.after=null;go(v&&V[v]&&!/^(lock|welcome|setpin|forgot|fatal)$/.test(v)&&(!/^(learner|graph|session|summary)$/.test(v)||L())?v:'home')}
+
+const ACT={
+go:e=>go(e.dataset.v),
+learner:e=>{U.lid=e.dataset.id;go('learner')},
+resume:()=>{U.lid=D.live.lid;go(D.live.sess.stop?'summary':'session')},
+graph:()=>go('graph'),
+gpick:e=>{U.gid=e.dataset.id;render()},
+sheet:e=>{U.sheet=e.dataset.v;if(U.sheet==='erase')U.eraseAt=Date.now()+CONFIG.eraseWaitSeconds*1000;if(U.sheet==='abc')U.abc={};if(U.sheet==='addTarget')U.nt=null;U.okName=0;render(1)},
+close:()=>{if(/^restore/.test(U.sheet||''))clearPending();U.sheet=null;U.rm=0;render(1)},
+print:()=>{try{print()}catch(e){toast('Use your browser menu to print.')}},
+iosOk:()=>{META.iosDismissed=true;saveMeta();render()},
+// PIN
+setPin:async()=>{const a=$('#p1').value,b=$('#p2').value,m=$('#pmsg');
+  if(!pinOk(a))return m.textContent=`Use ${CONFIG.pinMin} to ${CONFIG.pinMax} digits.`;if(a!==b)return m.textContent="The two PINs don't match.";if(!$('#pinok').checked)return m.textContent='Tick the box to confirm you understand.';
+  m.style.color='var(--mute)';m.textContent='Locking your data…';const r=await setupVault(a,U.restoreToPin&&U.pendingData?{...blank(),learners:U.pendingData.learners}:U.legacy||blank());
+  if(r!=='ok'){m.style.color='';m.textContent='';return vaultMsg(r)}go('home');toast('PIN set. Your data is locked with it.')},
+unlock:async()=>{if(U.busy)return;if(Date.now()<META.waitUntil)return render();const pin=$('#pin').value;if(!pin)return;
+  U.busy=true;render();
+  let k,d;try{VAULT=await idb.get('vault')||null}catch(e){VAULT=null}
+  if(!VAULT){U.busy=false;return go('welcome')}
+  try{k=await deriveKey(pin,VAULT.salt,VAULT.iter);d=await unseal(k,VAULT.iv,VAULT.ct)}
+  catch(e){U.busy=false;META.fails=(META.fails||0)+1;const over=META.fails-CONFIG.wrongPinFreeTries;if(over>=0)META.waitUntil=Date.now()+30e3*2**Math.min(over,6);saveMeta();U.lmsg='Wrong PIN.';return render()}
+  META.fails=0;META.waitUntil=0;saveMeta();U.busy=false;
+  try{KEY=k;D=upgrade(d);MODE='real';await applyStop();afterOpen()}
+  catch(e){D=null;KEY=null;MODE=null;U.lmsg='The data on this phone could not be opened. Restore a backup if you have one.';return render()}
+  autoBackup()},
+lockNow:()=>lock(),
+lockMins:e=>{META.lockMins=+e.dataset.v;saveMeta();render();toast('Locks after '+META.lockMins+' minutes without a touch')},
+doChangePin:async()=>{const a=$('#cp0').value,b=$('#cp1').value,c=$('#cp2').value,m=$('#cmsg');
+  if(!pinOk(b))return m.textContent=`New PIN: use ${CONFIG.pinMin} to ${CONFIG.pinMax} digits.`;if(b!==c)return m.textContent="The new PINs don't match.";
+  m.style.color='var(--mute)';m.textContent='Checking…';
+  const cur=VAULT;try{const k=await deriveKey(a,cur.salt,cur.iter);await unseal(k,cur.iv,cur.ct)}catch(e){m.style.color='';return m.textContent='Current PIN is wrong.'}
+  const salt=crypto.getRandomValues(new Uint8Array(16)),k2=await deriveKey(b,salt,CONFIG.pbkdf2Iterations);
+  if(MODE!=='real'||VAULT!==cur)return toast('PIN not changed. Try again.');
+  const oldK=KEY;KEY=k2;VAULT={v:2,salt,iter:CONFIG.pbkdf2Iterations};
+  if(!await save()){VAULT=cur;if(MODE==='real')KEY=oldK;m.style.color='';return m.textContent='Could not save the new PIN. Your old PIN still works.'}
+  U.sheet=null;render();toast('PIN changed. Save a new backup.')},
+doErase:async()=>{if(Date.now()<U.eraseAt)return;await chain;await idb.del('vault');try{localStorage.removeItem('aba-tracker-v1')}catch(e){}VAULT=null;D=null;KEY=null;MODE=null;U.legacy=null;META.fails=0;META.waitUntil=0;saveMeta();T={running:0,stopAt:0};idb.set('timer',T).catch(()=>{});bc&&bc.postMessage('erased');go('welcome');toast('All data on this phone erased')},
+// practice
+enterPractice:async()=>{if(MODE==='real')lock();let p=null;try{p=JSON.parse(await idb.get('practice')||'null')}catch(e){}D=p||demo();MODE='practice';if(!p)save();go('home');toast('Practice mode: fictional learners only')},
+leavePractice:()=>{D=null;MODE=null;U.after=null;go(VAULT?'lock':'welcome')},
+doResetPractice:()=>{D=demo();U.sheet=null;save();go('home');toast('Practice data reset')},
+// learners and targets
+addL:()=>{const code=$('#lc').value.trim().replace(/\s+/g,' '),nick=$('#lnk').value.trim().replace(/\s+/g,' '),w=$('#lnw');
+  if(!code)return w.textContent='Type a client code.';
+  if(D.learners.some(l=>l.code.toLowerCase()===code.toLowerCase()))return w.textContent='That code is already used on this phone.';
+  if(!U.okName&&(looksName(code)||looksName(nick))){U.okName=1;return w.textContent='That looks like a full name. Use a client code instead. Tap Add again to keep it anyway.'}
+  if(!U.okName&&looksInitials(code)){U.okName=1;return w.textContent='That looks like initials. A client code (like '+nextCode()+') is safer. Tap Add again to keep it.'}
+  U.okName=0;const l={id:uid(),code,nick,created:dstr(new Date()),targets:[],sessions:[]};D.learners.push(l);U.lid=l.id;U.sheet=null;persist();save();go('learner');toast('Added '+code)},
+nt:e=>{U.nt[e.dataset.f]=e.dataset.v;const n=$('#tn').value;sheetOnly();$('#tn').value=n},
+addT:()=>{const n=$('#tn').value.trim();if(!n)return $('#tn').focus();L().targets.push({id:uid(),name:n,...U.nt});U.sheet=null;commit();toast('Added '+n)},
+editT:e=>{U.tid=e.dataset.id;U.rm=0;U.sheet='editTarget';render(1)},
+renT:()=>{const n=$('#en').value.trim();if(!n)return $('#en').focus();L().targets.find(t=>t.id===U.tid).name=n;U.sheet=null;commit();toast('Renamed')},
+askRm:()=>{U.rm=1;sheetOnly()},
+rmT:()=>{L().targets.find(t=>t.id===U.tid).archived=true;U.rm=0;U.sheet=null;commit();toast('Target removed. Past data kept.')},
+unarch:e=>{delete L().targets.find(t=>t.id===e.dataset.id).archived;commit();toast('Target is back')},
+// session
+start:()=>{const l=L();D.live={lid:l.id,sess:{id:uid(),date:dstr(new Date()),start:Date.now(),stop:null,tids:active(l).map(t=>t.id),counts:{},timers:{},trials:{},abc:[]}};save();go('session')},
+count:e=>{const id=e.dataset.id,x=X();(x.counts[id]||(x.counts[id]=[])).push(Date.now());buzz();commit()},
+timer:e=>{const id=e.dataset.id,x=X(),r=x.timers[id]||(x.timers[id]={eps:[],on:0});if(r.on){r.eps.push(Date.now()-r.on);r.on=0}else r.on=Date.now();buzz();commit()},
+trial:e=>{const id=e.dataset.id,x=X();(x.trials[id]||(x.trials[id]=[])).push(e.dataset.v);buzz();commit()},
+undo:e=>{const id=e.dataset.id,x=X(),t=L().targets.find(t=>t.id===id);
+  if(t.kind==='count')x.counts[id].pop();else if(t.kind==='trials')x.trials[id].pop();else{const r=x.timers[id];if(r.on)r.on=0;else r.eps.pop()}commit()},
+abcpick:e=>{const f=e.dataset.f,list=f==='a'?CONFIG.before:f==='c'?CONFIG.after:[...active(L()).filter(t=>t.group==='reduce').map(t=>t.name),'Other'],v=list[+e.dataset.i];
+  U.abc[f]=U.abc[f]===v?null:v;const n=$('#abcn').value,y=$('#pane').scrollTop;sheetOnly();$('#abcn').value=n;$('#pane').scrollTop=y},
+abcSave:()=>{X().abc.push({a:U.abc.a||'',b:U.abc.b||'',c:U.abc.c||'',note:$('#abcn').value.trim(),t:Date.now()});U.sheet=null;commit();toast('ABC note saved')},
+end:()=>{const x=X();for(const r of Object.values(x.timers))if(r.on){r.eps.push(Date.now()-r.on);r.on=0}x.stop=Date.now();save();go('summary')},
+back:()=>{X().stop=null;save();go('session')},
+discard:()=>{D.live=null;save();go('learner');toast('Session discarded')},
+saveSess:()=>{const l=L(),x=X();for(const r of Object.values(x.timers))delete r.on;l.sessions.push(x);l.sessions.sort((a,b)=>a.start-b.start);D.live=null;save();go('graph');toast('Session saved')},
+// backup, export, wipe
+backup:e=>{U.sheet=null;makeBackup(e.dataset.v!=='open')},
+quickBackup:()=>makeBackup(true),
+snooze:()=>{META.snooze=today();saveMeta();render()},
+androidOk:()=>{META.androidDismissed=true;saveMeta();render()},
+stopTimers:async()=>{const t=await idb.get('timer')||T;T={running:t.running||T.running,stopAt:t.stopAt||Date.now()};await idb.set('timer',T).catch(()=>{});render();toast('Timer stopped at '+tstr(T.stopAt)+'. Unlock to see it.')},
+pickFolder:async()=>{try{const h=await showDirectoryPicker({id:'tracker-backups',mode:'readwrite'});FOLDER=h;await idb.set('folder',h);const ok=await writeToFolder(true);render();toast(ok?'Backup saved to “'+h.name+'”. Next one in '+CONFIG.backupEveryDays+' days.':'Folder chosen, but saving was not allowed.')}catch(e){if(e&&e.name!=='AbortError')toast("Couldn't use that folder. Try another, such as Documents.")}},
+folderSave:async()=>{try{const ok=await writeToFolder(true);render();toast(ok?'Backup saved to “'+FOLDER.name+'”':'Saving to the folder was not allowed.')}catch(e){toast("Couldn't save to the folder. Use “Save backup file” instead.")}},
+forgetFolder:async()=>{FOLDER=null;await idb.del('folder');render();toast('The app no longer saves to that folder.')},
+restore:()=>{const f=$('#file');f.value='';f.click()},
+openBackup:async()=>{const p=U.pending,m=$('#rmsg'),pin=$('#rp').value;m.style.color='var(--mute)';m.textContent='Opening…';
+  try{const k=await deriveKey(pin,unb64(p.kdf.salt),p.kdf.iterations),d=await unseal(k,unb64(p.cipher.iv),unb64(p.data));if(!validData(d))throw 0;U.pendingData=d;U.pendingPin=pin;U.sheet='restore';render(1)}
+  catch(e){m.style.color='';m.textContent="That PIN doesn't open this backup."}},
+doRestore:async()=>{const d=U.pendingData;U.sheet=null;
+  if(MODE==='real'){D.learners=upgrade(d).learners;D.live=null;const ok=await save();go('home');return toast(ok?'Backup restored':'Could not save. Phone storage may be full.')}
+  if(U.pendingPin){const r=await setupVault(U.pendingPin,{...blank(),learners:d.learners});if(r!=='ok')return vaultMsg(r);go('home');return toast('Backup restored. Your PIN is the backup\'s PIN.')}
+  U.restoreToPin=true;go('setpin')},
+csv:e=>exportCsv([D.learners.find(l=>l.id===e.dataset.id)]),
+wipe:e=>{if(D.live&&(e.dataset.id==='*'||D.live.lid===e.dataset.id))return toast('Save or discard the session in progress first.');U.wipeId=e.dataset.id;U.wipeSaved=false;U.sheet='wipe';render(1)},
+wipeCsv:()=>{exportCsv(U.wipeId==='*'?D.learners:[D.learners.find(l=>l.id===U.wipeId)]);U.wipeSaved=true;sheetOnly()},
+wipeBackup:async()=>{await makeBackup(true);U.wipeSaved=true;U.sheet='wipe';render(1)},
+doWipe:()=>{if(U.wipeId==='*'){D.learners=[];D.live=null}else{D.learners=D.learners.filter(l=>l.id!==U.wipeId);if(D.live&&D.live.lid===U.wipeId)D.live=null}U.sheet=null;save();go('home');toast('Wiped from this phone')},
+askdel:e=>{U.delId=e.dataset.id;U.sheet='del';render(1)},
+del:()=>{if(U.delId==='*'){D.learners=[];D.live=null;U.sheet=null;save();go('home');return toast('Everything deleted')}
+  const l=D.learners.find(l=>l.id===U.delId);D.learners=D.learners.filter(x=>x!==l);if(D.live&&D.live.lid===l.id)D.live=null;U.sheet=null;save();go('home');toast(l.code+' deleted')},
+testBlock:async()=>{let hit=false;const h=()=>hit=true;document.addEventListener('securitypolicyviolation',h);
+  try{await fetch('https://example.invalid/',{mode:'no-cors'})}catch(e){}await new Promise(r=>setTimeout(r,150));document.removeEventListener('securitypolicyviolation',h);
+  const b=$('#blk');b.style.color=hit?'var(--teal)':'var(--red)';b.textContent=hit?'Blocked. The page is not allowed to contact anything.':'This browser did not report a block. Nothing was sent (the test address does not exist).'}};
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)ACT[b.dataset.a](b);else if(e.target.id==='sheet')ACT.close()});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='delin')$('#delgo').disabled=t.value.trim()!==t.dataset.word||(U.sheet==='erase'&&Date.now()<U.eraseAt);
+  if(t.id==='wok')$('#wgo').disabled=!t.checked;
+  if(t.id==='lc'||t.id==='lnk'){U.okName=0;$('#lnw').textContent=''}});
+document.addEventListener('change',e=>{if(e.target.id==='wok')$('#wgo').disabled=!e.target.checked});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&U.sheet){U.sheet=null;render(1)}if(e.key!=='Enter')return;const id=e.target.id;
+  const map={pin:'unlock',p2:'setPin',lc:'addL',lnk:'addL',tn:'addT',en:'renT',rp:'openBackup',cp2:'doChangePin'};if(map[id]){e.preventDefault();ACT[map[id]]()}});
+$('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  try{const b=JSON.parse(await f.text());if(!b||b.app!=='aba-data-tracker')throw 0;U.pending=b;
+    if(b.encrypted){if(!b.kdf||!b.cipher||!b.data)throw 0;U.sheet='restorePin'}else{if(!validData(b))throw 0;U.pendingData=b;U.pendingPin=null;U.sheet='restore'}render(1)}
+  catch(err){toast('That file is not a tracker backup.')}});
+
+// idle lock
+let lastAct=Date.now();['pointerdown','keydown'].forEach(t=>addEventListener(t,()=>lastAct=Date.now(),true));
+function idleCheck(){if(MODE==='real'&&Date.now()-lastAct>META.lockMins*6e4){lock();toast('Locked after '+META.lockMins+' minutes without a touch')}}
+setInterval(()=>{idleCheck();
+  if(U.sheet==='erase'){const w=Math.max(0,Math.ceil((U.eraseAt-Date.now())/1000)),m=$('#ewait'),i=$('#delin');if(m)m.textContent=w?`Wait ${w} seconds before you can erase.`:'';if(i)$('#delgo').disabled=i.value.trim()!=='ERASE'||w>0}
+  if(U.view==='lock'&&META.waitUntil&&!U.busy){const w=Math.ceil((META.waitUntil-Date.now())/1000),m=$('#lmsg');if(m)m.textContent=w>0?`Too many wrong tries. Wait ${w} seconds.`:(U.lmsg||'')}
+  if(U.view==='session'&&X()){const x=X();document.querySelectorAll('[data-tick]').forEach(el=>{if(el.dataset.tick==='clock')el.textContent=fmt(Date.now()-x.start);else{const r=x.timers[el.dataset.id];el.textContent=fmt(r&&r.on?Date.now()-r.on:0)}})}},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleCheck()});
+// another tab saved: lock this one so two copies never overwrite each other
+if(bc)bc.onmessage=async e=>{if(e.data==='real'&&MODE==='real'){lock();toast('Opened in another tab, so this one locked.')}
+  if(e.data==='real'&&MODE!=='real'){try{VAULT=await idb.get('vault')||VAULT}catch(err){}if(U.view==='welcome'&&VAULT)go('lock')}
+  if(e.data==='erased'){if(MODE==='real'){D=null;KEY=null;MODE=null}VAULT=null;if(MODE!=='practice')go('welcome')}
+  if(e.data==='practice'&&MODE==='practice'){try{D=JSON.parse(await idb.get('practice'));render()}catch(err){}}};
+
+function draw(){
+  const svg=$('#chart');if(!svg)return;const l=L(),t=l.targets.find(t=>t.id===U.gid);
+  const pts=l.sessions.map(s=>({x:s.start,v:val(t,s),s:s.date})).filter(p=>p.v!=null);
+  const W=svg.clientWidth,H=240,P={l:38,r:14,t:14,b:30},col=getComputedStyle(document.body).getPropertyValue(t.group==='reduce'?'--red':'--teal');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(!pts.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="fill:var(--mute)">No sessions yet</text>`;return}
+  const max=t.kind==='trials'?100:Math.max(4,Math.ceil(Math.max(...pts.map(p=>p.v))*1.2));
+  const x0=pts[0].x,span=Math.max(1,pts[pts.length-1].x-x0);
+  const Xp=x=>pts.length<2?(P.l+W-P.r)/2:P.l+(x-x0)/span*(W-P.l-P.r),Y=v=>P.t+(1-v/max)*(H-P.t-P.b);
+  let g=[0,max/2,max].map(v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" style="fill:var(--mute)">${Math.round(v)}${t.kind==='trials'?'%':''}</text>`).join('');
+  if(t.kind==='trials')g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(CONFIG.goalPercent)}" y2="${Y(CONFIG.goalPercent)}" style="stroke:var(--mute)" stroke-dasharray="5 5"/>`;
+  const lab=pts.length===1?[pts[0]]:[pts[0],pts[pts.length-1]];if(pts.length>4)lab.splice(1,0,pts[Math.floor(pts.length/2)]);
+  g+=lab.map((p,i)=>`<text x="${Xp(p.x)}" y="${H-8}" font-size="12" style="fill:var(--mute)" text-anchor="${lab.length===1?'middle':i===0?'start':i===lab.length-1?'end':'middle'}">${nice(p.s)}</text>`).join('');
+  g+=`<polyline fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" points="${pts.map(p=>Xp(p.x)+','+Y(p.v)).join(' ')}"/>`;
+  g+=pts.map(p=>`<circle cx="${Xp(p.x)}" cy="${Y(p.v)}" r="5" fill="${col}"><title>${nice(p.s)}: ${p.v} ${unit(t)}</title></circle>`).join('');
+  svg.innerHTML=g}
+const chartRO=new ResizeObserver(()=>U.view==='graph'&&draw());chartRO.observe(document.body);
+
+async function boot(){
+  if(!window.crypto||!crypto.subtle||!window.indexedDB)return go('fatal');
+  try{META=Object.assign({lockMins:CONFIG.defaultLockMins,fails:0,waitUntil:0,iosDismissed:false},await idb.get('meta')||{});VAULT=await idb.get('vault')||null}catch(e){return go('fatal')}
+  try{FOLDER=canFolder&&await idb.get('folder')||null}catch(e){FOLDER=null}
+  try{T=await idb.get('timer')||T}catch(e){}
+  if(!VAULT){try{const t=localStorage.getItem('aba-tracker-v1');const o=t&&JSON.parse(t);if(o&&o.learners&&o.learners.length)U.legacy=o}catch(e){}}
+  go(VAULT?'lock':'welcome')}
+boot();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
