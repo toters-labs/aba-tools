@@ -166,6 +166,24 @@ details>summary{cursor:pointer;font-weight:600;color:var(--brand);min-height:36p
  #printroot{display:block}
  #printroot .page{break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.nopic span{display:flex;height:100%;align-items:center;justify-content:center;text-align:center;font-size:10px;line-height:1.15;color:#5b6378;padding:2px}
+.page .nopic,.pages .nopic,#printroot .nopic{background:none}
+.wordonly{display:flex;align-items:center;justify-content:center;border:2px dashed #c9cede;border-radius:14px}
+.wordonly span{font-size:clamp(22px,7vw,40px)!important;font-weight:700;text-align:center;overflow-wrap:break-word;line-height:1.1;padding:6px}
+.item{flex-wrap:wrap}
+.mv{flex-basis:100%;flex-direction:row;gap:10px;align-items:center}
+.mv button{min-height:44px;width:auto;padding:0 14px;font-size:15px}
+.mv .del{margin-left:auto;color:var(--red)}
+.lh{display:flex;align-items:center;gap:8px;margin-right:12px}.lh h2{flex:1}
+.lh button{min-height:44px;background:#e9f5f2;color:var(--brand)}
+.row .ed{display:inline-block;margin-left:8px;color:var(--brand);font-weight:700}
+.row .ra.pr{width:auto;padding:0 12px;font-size:15px}
+#toast{align-items:center;gap:12px}
+#toast button{min-height:40px;background:#fff;color:#1b2030;padding:0 14px}
+.sw i{display:inline-block;width:34px;height:20px;border-radius:10px;background:#c5cad6;position:relative;margin-right:8px;vertical-align:middle;flex:none}
+.sw i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on i{background:rgba(255,255,255,.45)}.sw.on i::after{left:16px}
+.vhint{text-align:center;color:#555;margin:-6px 0 10px}
 </style>
 </head>
 <body>
@@ -214,6 +232,18 @@ function picUrl(h,bw){const k=h+(bw?'b':'c');let u=URLS.get(k);if(u)return u;if(
 const PHOTO=new Map(); // photo id -> object URL (photos stay in this browser's storage)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function symImg(h,cls='pic',bw=false,lazy=false){return has(PIC,h)?`<img class="${cls}" src="${picUrl(h,bw)}" alt=""${lazy?' loading="lazy"':''}>`:`<div class="${cls} nopic"></div>`}
+const hasPic=it=>!!it&&((it.photo&&PHOTO.has(it.photo))||has(PIC,it.s));
+const full=it=>!!it&&(String(it.w||'').trim()!==''||hasPic(it));
+// Editor picture box: an empty one says what to do.
+function epic(it){return hasPic(it)?pic(it):'<div class="pic nopic"><span>Tap to add a picture</span></div>'}
+// Child view: where there is no picture, the word is shown large instead of an empty box.
+function wp(x,lbl){return hasPic(x)?`<div class="pw">${pic(x)}</div>${lbl?`<span>${esc(x.w)}</span>`:''}`:`<div class="pw wordonly"><span>${esc(x.w)}</span></div>`}
+// Empty rows are left out of the child view, read-aloud and print (not for first-then and token boards).
+const SV=v=>{if(v.type==='firstthen'||v.type==='token')return v;const items=v.items.filter(full);return items.length&&items.length<v.items.length?{...v,items}:v};
+const noun=v=>({schedule:'step',story:'page',cards:'card',steps:'step'})[v.type]||'item';
+const lc=s=>s&&/^[A-Z][a-z]/.test(s)?s[0].toLowerCase()+s.slice(1):s;
+// First-then title follows the words until the user types a title.
+function ftTitle(v){const w=v.items.map(x=>String(x.w||'').trim());if(!w[0]&&!w[1])return '';let s='First '+lc(w[0]||'…')+', then '+lc(w[1]||'…');if(v.opts.last&&w[2])s+=', then '+lc(w[2]);return s}
 function pic(it,bw=false){if(!it)return '<div class="pic nopic"></div>';
  if(it.photo&&PHOTO.has(it.photo))return `<img class="pic photo" src="${PHOTO.get(it.photo)}" alt="">`;
  return symImg(it.s,'pic',bw)}
@@ -238,7 +268,9 @@ const SAMPLES={
 };
 const clone=o=>JSON.parse(JSON.stringify(o));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-function make(type){const s=clone(SAMPLES[type]);return {id:uid(),type,title:s.title,items:s.items,opts:s.opts,updated:Date.now()}}
+function make(type,blank){const s=clone(SAMPLES[type]);if(!blank)return {id:uid(),type,title:s.title,items:s.items,opts:s.opts,updated:Date.now()};
+ // A blank start keeps the template's usual number of items, all empty; the example words show as grey hints.
+ const v={id:uid(),type,title:type==='token'?s.title:'',items:s.items.map(()=>T('',null)),opts:s.opts,updated:Date.now()};if(type==='firstthen')v.autoTitle=true;return v}
 
 // ---------- Storage: IndexedDB in this browser only ----------
 const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('aba-visuals',1);
@@ -252,7 +284,7 @@ let canSave=true,warned=false;
 function storageFail(e){if(!warned){warned=true;toast(e&&e.name==='QuotaExceededError'?'Could not save: this device is out of space for this app.':'This browser is not letting the app save (private window?). Changes last until you close it.',6000)}}
 const pending=new Set();let saveT;
 function changed(){SET.changedAt=Date.now();saveSettings()}
-function queueSave(v){v.updated=Date.now();delete v.sample;pending.add(v.id);clearTimeout(saveT);saveT=setTimeout(flush,300);mark('Saving…')}
+function queueSave(v){v.updated=Date.now();delete v.sample;delete v.draft;pending.add(v.id);clearTimeout(saveT);saveT=setTimeout(flush,300);mark('Saving…')}
 async function flush(){const ids=[...pending];pending.clear();if(!canSave)return;
  try{const list=ids.map(id=>DB.visuals.find(x=>x.id===id)).filter(Boolean);if(list.length){await idb.putMany('visuals',list);changed()}mark('Saved on this device ✓');autoBackup()}catch(e){storageFail(e);mark('Not saved')}}
 function mark(t){const s=document.getElementById('svd');if(s)s.textContent=t}
@@ -271,45 +303,50 @@ function pickVoice(){if(!voices.length)readVoices();if(!voices.length)return nul
 const NOVOICE='No voice on this device yet. Read aloud only uses voices built into the device, so nothing is sent online. See About to add one.';
 function say(text){text=String(text||'').trim();if(!text)return;if(!('speechSynthesis' in window)){toast('Read aloud is not available in this browser.');return}
  speechSynthesis.cancel();const v=pickVoice();if(!v||v.localService!==true){toast(NOVOICE,5000);return}
- const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=SET.rate||0.9;speechSynthesis.speak(u)}
-function readAll(v){const it=v.items;
+ const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=SET.rate||0.9;curU=u;u.onend=u.onerror=()=>{if(curU===u){curU=null;reading(false)}};reading(true);speechSynthesis.speak(u)}
+let curU=null;
+function reading(on){document.querySelectorAll('[data-act=readall]').forEach(b=>{b.textContent=on?'■ Reading…':'🔊 Read';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+function readAll(v){v=SV(v);const it=v.items;
  if(v.type==='firstthen'){say(`First, ${it[0]?.w||''}. Then, ${it[1]?.w||''}.`+(v.opts.last?` Last, ${it[2]?.w||''}.`:''));return}
  if(v.type==='token'){say(`${v.title}: ${it[0].w}.`);return}
  if(v.type==='steps'){say((v.title?v.title+'. ':'')+it.map((x,i)=>`Step ${i+1}, ${x.w}.`).join(' '));return}
  say((v.title?v.title+'. ':'')+it.map(x=>x.w).filter(Boolean).join('. '))}
-let toastT;function toast(t,ms=2800){const d=document.getElementById('toast');d.textContent=t;d.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>d.style.display='none',ms)}
+let toastT,undoFn=null;function toast(t,ms=2800){const d=document.getElementById('toast');if(undoFn){undoFn=null;cleanPhotos()}d.textContent=t;d.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>d.style.display='none',ms)}
+// A toast with an Undo button for a few seconds (photos of a removed item are only cleaned up after).
+function toastUndo(t,fn,ms=6000){const d=document.getElementById('toast');if(undoFn)cleanPhotos();d.innerHTML=`<span>${esc(t)}</span><button data-act="undo">Undo</button>`;d.style.display='flex';undoFn=fn;clearTimeout(toastT);toastT=setTimeout(()=>{d.style.display='none';if(undoFn){undoFn=null;cleanPhotos()}},ms)}
 
 // ---------- Screens ----------
 const S={screen:'home',id:null,pick:null,q:'',cat:'all',cut:true,ink:'colour',loose:false,back:'edit',view:{done:[],tok:0,page:0}};
 const app=document.getElementById('app');
 const isWide=()=>matchMedia('(min-width:900px)').matches;
-function go(screen,id){S.screen=screen;if(id!==undefined){S.id=id;S.view={done:[],tok:0,page:0}}render();window.scrollTo(0,0)}
+function go(screen,id){if(screen==='home'||screen==='pick'||screen==='about'){DB.visuals=DB.visuals.filter(v=>!v.draft);S.fresh=null} // a template opened and left untouched is not kept
+ S.screen=screen;if(id!==undefined){S.id=id;S.view={done:[],tok:0,page:0};S.paste=false}render();window.scrollTo(0,0)}
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
 function render(){if(S.screen!=='home'&&S.screen!=='pick'&&S.screen!=='about'&&!cur())S.screen='home';
  const f={home,pick,edit,print:printScreen,about}[S.screen];app.innerHTML=f();if(S.screen==='print')scalePages();if(S.screen==='edit')refreshPv();if(S.screen==='about')backupSize().then(({n,k})=>{const e=document.getElementById('bsize');if(e)e.textContent=`A backup now is about ${mb(n)}${k?` with ${k} photo${k===1?'':'s'}`:''}.`})}
-function listName(v){return v.type==='token'?(v.title+' '+(v.items[0].w||'')).trim():(v.title||'Untitled')}
+function listName(v){return v.type==='token'?(v.title+' '+(v.items[0].w||'')).trim():(v.title||(v.type==='firstthen'?ftTitle(v):'')||'Untitled '+TYPES[v.type].name.toLowerCase())}
 
 function home(){const list=[...DB.visuals].sort((a,b)=>b.updated-a.updated);
  return `<div class="bar"><h1>Visuals maker<small>Make visuals fast. Saved on this device.</small></h1><button data-act="about">About</button></div>
  <div class="home-wrap"><div>
  <button class="wide primary" data-act="new">+ New visual</button>
- ${due()&&SET.snooze!==day()?`<div class="tip"><b>Time for this week's backup.</b> ${SET.lastBackup?'Last backup was '+sinceTxt(SET.lastBackup):'No backup yet'}. If this phone is lost or its browser data is cleared, your visuals are gone.<div class="seg" style="margin-top:8px">${FOLDER?`<button data-act="foldersave">Save to “${esc(FOLDER.name)}”</button>`:''}<button data-act="backup">${FOLDER?'Download instead':'Save backup'}</button><button data-act="snooze">Not today</button></div></div>`:''}
+ ${due()&&SET.snooze!==day()?`<div class="tip"><b>Time for this week's backup.</b> ${SET.lastBackup?'Last backup was '+sinceTxt(SET.lastBackup):'No backup yet'}. If this device is lost or its browser data is cleared, your visuals are gone.<div class="seg" style="margin-top:8px">${FOLDER?`<button data-act="foldersave">Save to “${esc(FOLDER.name)}”</button>`:''}<button data-act="backup">${FOLDER?'Download instead':'Save backup'}</button><button data-act="snooze">Not today</button></div></div>`:''}
  <h2>My visuals (${list.length})</h2>
  ${list.length?'':'<p class="tip blue">Nothing here yet. Tap "New visual" to start.</p>'}
- <div class="rows">${list.map(v=>`<div class="row"><div class="ic">${pic(v.items.find(i=>i.s||i.photo))}</div><button class="tx" data-act="open" data-id="${esc(v.id)}"><b>${esc(listName(v))}</b><span>${TYPES[v.type].name} · ${ago(v.updated)}</span></button><button class="ra" data-act="showv" data-id="${esc(v.id)}" aria-label="Show ${esc(listName(v))} on screen">▶</button><button class="ra" data-act="printv" data-id="${esc(v.id)}" aria-label="Print ${esc(listName(v))}">⎙</button></div>`).join('')}</div>
+ <div class="rows">${list.map(v=>`<div class="row"><div class="ic">${pic(v.items.find(i=>i.s||i.photo))}</div><button class="tx" data-act="open" data-id="${esc(v.id)}"><b>${esc(listName(v))}</b><span>${v.sample?'Example · ':''}${TYPES[v.type].name} · ${ago(v.updated)}</span><span class="ed">✎ Edit</span></button><button class="ra" data-act="showv" data-id="${esc(v.id)}" aria-label="Show ${esc(listName(v))} on screen">▶</button><button class="ra pr" data-act="printv" data-id="${esc(v.id)}" aria-label="Print ${esc(listName(v))}">🖨 Print</button></div>`).join('')}</div>
  </div><div>
  <div class="tip"><b>How it works</b><br>1. Pick a template. 2. Type the words: pictures appear by themselves (tap one to swap it, or use your own photo). 3. Show it on the phone, or print it with cut lines on US Letter or A4.</div>
  <div class="tip blue">Photos and names stay on this device. Use a nickname, not a child's full name.</div>
  </div></div>`}
 
 function pick(){return `<div class="bar"><button data-act="home">‹ Back</button><h1>Pick a template</h1></div>
- <h2>Each one starts with an example you can change</h2><div class="tgrid">${Object.entries(TYPES).map(([k,t])=>`<button class="tcard" data-act="create" data-type="${k}">${symImg(t.icon,'ti')}<b>${t.name}</b><span>${t.sub}</span></button>`).join('')}</div><div style="height:20px"></div>`}
+ <h2>Each one starts blank, with grey hints. You can fill in the example.</h2><div class="tgrid">${Object.entries(TYPES).map(([k,t])=>`<button class="tcard" data-act="create" data-type="${k}">${symImg(t.icon,'ti')}<b>${t.name}</b><span>${t.sub}</span></button>`).join('')}</div><div style="height:20px"></div>`}
 
-function itemRow(v,it,i){const t=v.type;let lab='';
+function itemRow(v,it,i){const t=v.type;let lab='';const ex=SAMPLES[t].items[i]?.w;
  if(t==='firstthen')lab=['First','Then','Last'][i];else if(t==='token')lab='Working for';else if(t==='story')lab='Page '+(i+1);else if(t==='steps'||t==='schedule')lab=(t==='steps'?'Step ':'')+(i+1);
  const fixed=t==='firstthen'||t==='token';
- const input=t==='story'?`<textarea data-in="w" data-i="${i}" rows="2" placeholder="One or two short sentences" aria-label="Page ${i+1} words">${esc(it.w)}</textarea>`:`<input data-in="w" data-i="${i}" value="${esc(it.w)}" placeholder="Type a word" autocomplete="off" aria-label="${esc(lab||'Card '+(i+1))} words">`;
- return `<div class="item"><button class="pbtn" data-act="pickpic" data-i="${i}" aria-label="Change picture" id="pb${i}">${pic(it)}</button><div class="mid">${lab?`<span class="lab">${lab}</span>`:''}${input}</div>${fixed?'':`<div class="mv"><button data-act="up" data-i="${i}" aria-label="Move up" ${i===0?'disabled':''}>↑</button><button data-act="down" data-i="${i}" aria-label="Move down" ${i===v.items.length-1?'disabled':''}>↓</button><button data-act="del" data-i="${i}" aria-label="Remove" ${v.items.length<2?'disabled':''}>✕</button></div>`}</div>`}
+ const input=t==='story'?`<textarea data-in="w" data-i="${i}" rows="2" placeholder="${ex?esc('e.g. '+ex):'One or two short sentences'}" aria-label="Page ${i+1} words">${esc(it.w)}</textarea>`:`<input data-in="w" data-i="${i}" value="${esc(it.w)}" placeholder="${ex?esc('e.g. '+ex):'Type a word'}" autocomplete="off" aria-label="${esc(lab||'Card '+(i+1))} words">`;
+ return `<div class="item"><button class="pbtn" data-act="pickpic" data-i="${i}" aria-label="Change picture" id="pb${i}">${epic(it)}</button><div class="mid">${lab?`<span class="lab">${lab}</span>`:''}${input}</div>${fixed?'':`<div class="mv"><button data-act="up" data-i="${i}" aria-label="Move up" ${i===0?'disabled':''}>↑ Up</button><button data-act="down" data-i="${i}" aria-label="Move down" ${i===v.items.length-1?'disabled':''}>↓ Down</button><button class="del" data-act="del" data-i="${i}" aria-label="Remove ${noun(v)} ${i+1}" ${v.items.length<2?'disabled':''}>✕ Remove</button></div>`}</div>`}
 
 function edit(){const v=cur(),t=TYPES[v.type];
  const items=v.type==='firstthen'?v.items.slice(0,v.opts.last?3:2):v.items;
@@ -317,38 +354,39 @@ function edit(){const v=cur(),t=TYPES[v.type];
  if(v.type==='firstthen')opts=`<div class="field"><span class="flabel">Boxes</span><div class="seg"><button class="${!v.opts.last?'on':''}" data-act="opt" data-k="last" data-v="0">First, then</button><button class="${v.opts.last?'on':''}" data-act="opt" data-k="last" data-v="1">First, then, last</button></div></div>`;
  if(v.type==='token')opts=`<div class="field"><span class="flabel">Number of tokens</span><div class="seg">${CONFIG.tokenCounts.map(n=>`<button class="${v.opts.count===n?'on':''}" data-act="opt" data-k="count" data-v="${n}">${n}</button>`).join('')}</div></div><div class="field"><span class="flabel">Token picture</span><div class="seg">${CONFIG.tokenPictures.map(h=>`<button class="tk ${v.opts.token===h?'on':''}" data-act="opt" data-k="token" data-v="${h}" aria-label="${esc(PIC[h]?.label)}">${symImg(h)}</button>`).join('')}</div></div>`;
  if(v.type==='cards')opts=`<div class="field"><span class="flabel">Card size (printed)</span><div class="seg">${CONFIG.cardSizes.map(n=>`<button class="${v.opts.size===n?'on':''}" data-act="opt" data-k="size" data-v="${n}">${n} in</button>`).join('')}</div></div><div class="field"><span class="flabel">Word on card</span><div class="seg">${[['below','Below'],['above','Above'],['none','No word']].map(([n,l])=>`<button class="${v.opts.label===n?'on':''}" data-act="opt" data-k="label" data-v="${n}">${l}</button>`).join('')}</div></div>`;
- const bulk=t.add?`<details class="field"><summary>Paste many words at once</summary><textarea id="bulk" rows="4" placeholder="One per line"></textarea><button data-act="bulk" style="margin-top:6px">Add these</button></details>`:'';
- return `<div class="bar"><button data-act="home">‹ Done</button><h1>${t.name}<small id="svd">Saved on this device</small></h1><button data-act="readall">🔊 Read</button></div>
+ const nn=noun(v),paste=t.add&&S.paste?`<div class="field"><label for="bulk">One ${nn} per line. Pictures are found for each one.</label><textarea id="bulk" rows="5" placeholder="${esc(SAMPLES[v.type].items.slice(0,3).map(x=>x.w).join('\n'))}"></textarea><div class="seg" style="margin-top:8px"><button class="on" data-act="bulk" data-mode="use">Use these</button><button data-act="bulk" data-mode="add">Add to the list</button><button data-act="pastebox">Cancel</button></div><p class="small" style="margin-top:6px">“Use these” replaces empty and example ${nn}s. “Add to the list” keeps them and adds at the end.</p></div>`:'';
+ return `<div class="bar"><button data-act="home">‹ Done</button><h1>${t.name}<small id="svd">${v.draft?'Saves when you start typing':'Saved on this device'}</small></h1><button data-act="readall">🔊 Read</button></div>
  <div class="ewrap"><div>
- <div class="field"><label for="ttl">${v.type==='token'?'Heading':'Title'}</label><input id="ttl" data-in="title" value="${esc(v.title)}" placeholder="Title"></div>
+ <div class="field"><label for="ttl">${v.type==='token'?'Heading':'Title'}</label><input id="ttl" data-in="title" value="${esc(v.title)}" placeholder="${v.type==='firstthen'?'Fills in from the words':esc('e.g. '+SAMPLES[v.type].title)}"></div>
+ ${S.fresh===v.id?`<div class="tip blue" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:180px">Blank to start: the grey words are only hints.</span><button data-act="example">Fill in the example</button></div>`:''}
  ${opts}
- <h2>${v.type==='story'?'Pages':v.type==='cards'?'Cards':v.type==='firstthen'||v.type==='token'?'Pictures':'Steps'}</h2>
+ <div class="lh"><h2>${v.type==='story'?'Pages':v.type==='cards'?'Cards':v.type==='firstthen'||v.type==='token'?'Pictures':'Steps'}</h2>${t.add?`<button data-act="pastebox" aria-expanded="${!!S.paste}">📋 Paste a list</button>`:''}</div>
+ ${paste}
  <div id="items">${items.map((it,i)=>itemRow(v,it,i)).join('')}</div>
  ${t.add?`<button class="wide" data-act="add">+ ${t.add}</button>`:''}
- ${bulk}
  <details class="field"><summary style="color:var(--mute)">More</summary><div class="seg" style="margin-top:8px"><button data-act="dup">Make a copy</button><button data-act="clear">Clear words and pictures</button><button data-act="delv" class="danger">Delete</button></div></details>
- <div class="dock"><button data-act="show">▶ Show</button><button data-act="print" class="primary">⎙ Print</button></div>
+ <div class="dock"><button data-act="show">▶ Show</button><button data-act="print" class="primary">🖨 Print preview</button></div>
  </div><div class="pv"><div class="pvh"><span style="flex:1">Phone / tablet view (try tapping)</span><button data-act="show">Full screen</button></div><div id="pvb"></div></div></div>`}
 function refreshPv(){const b=document.getElementById('pvb');if(b&&isWide())b.innerHTML=viewHtml(cur())}
 
 // ---------- Child-facing view ----------
-function viewHtml(v){const V=S.view,it=v.items;let h='';
+function viewHtml(v){v=SV(v);const V=S.view,it=v.items;let h='';
  if(v.type==='schedule'){const next=it.findIndex((_,i)=>!V.done.includes(i));
-  h=`<div class="vt">${esc(v.title)}</div><div class="vsched">${it.map((x,i)=>`<button class="vrow ${V.done.includes(i)?'done':''} ${i===next?'next':''}" data-act="vdone" data-i="${i}"><div class="pw">${pic(x)}</div><span>${esc(x.w)}</span></button>`).join('')}</div>`}
+  h=`<div class="vt">${esc(v.title)}</div><p class="vhint">Tap a step when it is done.</p><div class="vsched">${it.map((x,i)=>`<button class="vrow ${V.done.includes(i)?'done':''} ${i===next?'next':''}" data-act="vdone" data-i="${i}">${hasPic(x)?`<div class="pw">${pic(x)}</div>`:''}<span>${esc(x.w)}</span></button>`).join('')}</div>`}
  if(v.type==='firstthen'){const n=v.opts.last?3:2,hd=['First','Then','Last'];
-  h=`<div class="vt">${esc(v.title)}</div><div class="vft">${it.slice(0,n).map((x,i)=>`<div class="ftc"><div class="hdr">${hd[i]}</div><button class="vbig ${V.done.includes(i)?'done':''}" data-act="vdone" data-i="${i}"><div class="pw">${pic(x)}</div><span>${esc(x.w)}</span></button></div>`).join('<div class="arrow" aria-hidden="true">→</div>')}</div>`}
+  h=`<div class="vt">${esc(v.title)}</div><div class="vft">${it.slice(0,n).map((x,i)=>`<div class="ftc"><div class="hdr">${hd[i]}</div><button class="vbig ${V.done.includes(i)?'done':''}" data-act="vdone" data-i="${i}">${wp(x,1)}</button></div>`).join('<div class="arrow" aria-hidden="true">→</div>')}</div>`}
  if(v.type==='token'){const n=v.opts.count,r=it[0];
-  h=`<div class="vtok"><div class="rw"><div class="pw">${pic(r)}</div><div><span>${esc(v.title)}</span><b>${esc(r.w)}</b></div></div><div class="toks">${Array.from({length:n},(_,i)=>`<button class="tok ${i<V.tok?'on':''}" data-act="tok" data-i="${i}" aria-label="Token ${i+1}${i<V.tok?', earned':''}">${i<V.tok?symImg(v.opts.token):''}</button>`).join('')}</div>${V.tok>=n?`<div class="yay">Board full! Time for ${esc(r.w)} 🎉</div>`:`<p style="text-align:center;color:#555;margin-top:10px">Tap a circle to give a token. ${n-V.tok} to go.</p>`}<div style="text-align:center;margin-top:10px"><button data-act="tokreset">Start again</button></div></div>`}
+  h=`<div class="vtok"><div class="rw">${hasPic(r)?`<div class="pw">${pic(r)}</div>`:''}<div><span>${esc(v.title)}</span><b>${esc(r.w)}</b></div></div><div class="toks">${Array.from({length:n},(_,i)=>`<button class="tok ${i<V.tok?'on':''}" data-act="tok" data-i="${i}" aria-label="Token ${i+1}${i<V.tok?', earned':''}">${i<V.tok?symImg(v.opts.token):''}</button>`).join('')}</div>${V.tok>=n?`<div class="yay">Board full! Time for ${esc(r.w)} 🎉</div>`:`<p style="text-align:center;color:#555;margin-top:10px">Tap a circle to give a token. ${n-V.tok} to go.</p>`}<div style="text-align:center;margin-top:10px"><button data-act="tokreset">Start again</button></div></div>`}
  if(v.type==='story'){const p=Math.min(V.page,it.length);
-  if(p===0)h=`<div class="vstory"><div class="vt" style="font-size:32px">${esc(v.title)}</div><div class="pw">${pic(it[0])}</div>`;
-  else{const x=it[p-1];h=`<div class="vstory"><div class="pw">${pic(x)}</div><p>${esc(x.w)}</p>`}
+  if(p===0)h=`<div class="vstory"><div class="vt" style="font-size:32px">${esc(v.title)}</div>${hasPic(it[0])?`<div class="pw">${pic(it[0])}</div>`:''}`;
+  else{const x=it[p-1];h=`<div class="vstory">${hasPic(x)?`<div class="pw">${pic(x)}</div>`:''}<p>${esc(x.w)}</p>`}
   h+=`<div class="pager"><button data-act="pg" data-d="-1" ${p===0?'disabled':''}>‹ Back</button><button data-act="sayp" aria-label="Read this page">🔊</button><button data-act="pg" data-d="1" ${p>=it.length?'disabled':''} class="primary">Next ›</button></div><div class="pager"><span>${p===0?'Cover':'Page '+p+' of '+it.length}</span></div></div>`}
- if(v.type==='cards')h=`<div class="vt">${esc(v.title)}</div><p style="text-align:center;color:#555;margin:-6px 0 10px">Tap a card to hear it.</p><div class="vcards">${it.map((x,i)=>`<button class="vcard" data-act="sayi" data-i="${i}"><div class="pw">${pic(x)}</div>${v.opts.label==='none'?'':`<span>${esc(x.w)}</span>`}</button>`).join('')}</div>`;
- if(v.type==='steps')h=`<div class="vt">${esc(v.title)}</div><div class="vcards">${it.map((x,i)=>`<button class="vcard ${V.done.includes(i)?'done':''}" data-act="vdone" data-i="${i}"><span class="num">${i+1}</span><div class="pw">${pic(x)}</div><span>${esc(x.w)}</span></button>`).join('')}</div>`;
+ if(v.type==='cards')h=`<div class="vt">${esc(v.title)}</div><p style="text-align:center;color:#555;margin:-6px 0 10px">Tap a card to hear it.</p><div class="vcards">${it.map((x,i)=>`<button class="vcard" data-act="sayi" data-i="${i}">${wp(x,v.opts.label!=='none')}</button>`).join('')}</div>`;
+ if(v.type==='steps')h=`<div class="vt">${esc(v.title)}</div><p class="vhint">Tap a step when it is done.</p><div class="vcards">${it.map((x,i)=>`<button class="vcard ${V.done.includes(i)?'done':''}" data-act="vdone" data-i="${i}"><span class="num">${i+1}</span>${wp(x,1)}</button>`).join('')}</div>`;
  if(!it.some(x=>x.w||x.s||x.photo))h+='<p class="empty">Add some words or pictures first.</p>';
  return `<div class="view">${h}</div>`}
 let wake=null;
-async function openShow(){const v=cur();const el=document.getElementById('show');el.innerHTML=`<div class="sb"><button data-act="closeshow">✕ Close</button><b>${esc(v.title||TYPES[v.type].name)}</b><button data-act="readall">🔊 Read</button></div><div class="body">${viewHtml(v)}</div>`;el.classList.add('open');
+async function openShow(){const v=cur();S.view={done:[],tok:0,page:0};const td=document.getElementById('toast');if(undoFn){undoFn=null;cleanPhotos()}td.style.display='none';const el=document.getElementById('show');el.innerHTML=`<div class="sb"><button data-act="closeshow">✕ Close</button><b>${esc(listName(v))}</b><button data-act="readall">🔊 Read</button></div><div class="body">${viewHtml(v)}</div>`;el.classList.add('open');
  try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}
 function closeShow(){document.getElementById('show').classList.remove('open');window.speechSynthesis?.cancel();try{wake?.release()}catch(e){}wake=null;if(S.screen==='edit')refreshPv()}
 function refreshView(){const sh=document.getElementById('show');if(sh.classList.contains('open'))sh.querySelector('.body').innerHTML=viewHtml(cur());refreshPv()}
@@ -365,7 +403,7 @@ function cardsPages(items,size,label,d,title,bw){const cw=size*IN,innerW=d.w-24,
   const cells=chunk.map(x=>{const w=label==='none'?'':`<div class="cw" style="font-size:${fs}pt">${esc(x.w)}</div>`;return `<div class="card">${label==='above'?w:''}<div class="ci">${pic(x,bw)}</div>${label==='below'?w:''}</div>`}).join('');
   out.push(pg(d,`${title&&s===0?`<div class="ptitle" style="font-size:14pt">${esc(title)}</div>`:''}<div style="position:relative;align-self:center"><span class="sc" style="top:-5mm;left:-5mm">✂</span><div class="cgrid" style="grid-template-columns:repeat(${Math.min(cols,chunk.length)},${size}in);grid-auto-rows:${size}in">${cells}</div></div>`))}
  return out}
-function pagesFor(v){const d=dims(v.type),out=[],it=v.items,bw=S.ink==='outline';
+function pagesFor(v){v=SV(v);const d=dims(v.type),out=[],it=v.items,bw=S.ink==='outline';
  if(v.type==='schedule'){const n=it.length,two=n>7,per=Math.ceil(n/(two?2:1));const avail=d.h-24-(v.title.length>28?40:24)-8;const rh=Math.max(10,Math.min(40,avail/per-3));const ps=Math.min(rh-6,two?24:34);
   const col=arr=>`<div style="display:flex;flex-direction:column;gap:3mm;flex:1">${arr.map(x=>`<div class="pbox" style="height:${rh}mm"><div class="pimg" style="width:${ps}mm;height:${ps}mm">${pic(x,bw)}</div><div style="flex:1;font-size:${Math.min(two?18:24,rh*0.6).toFixed(0)}pt;font-weight:700;line-height:1.1;overflow-wrap:break-word">${esc(x.w)}</div><div class="vel" style="width:${Math.min(9,rh-4)}mm;height:${Math.min(9,rh-4)}mm"></div></div>`).join('')}</div>`;
   out.push(pg(d,`<div style="position:relative;padding:5mm;${two?'':'width:120mm;'}align-self:center" class="cutl"><span class="sc" style="top:-3mm;left:-3mm">✂</span><div class="ptitle">${esc(v.title)}</div><div style="display:flex;gap:6mm">${col(it.slice(0,per))}${two?col(it.slice(per)):''}</div></div>`));
@@ -388,15 +426,15 @@ function pagesFor(v){const d=dims(v.type),out=[],it=v.items,bw=S.ink==='outline'
  return {d,pages:out}}
 
 function printScreen(){const v=cur();const {d,pages}=pagesFor(v);const looseOk=v.type==='schedule'||v.type==='firstthen';
- return `<div class="bar"><button data-act="back">‹ Back</button><h1>Print<small>${esc(v.title||TYPES[v.type].name)} · ${pages.length} page${pages.length>1?'s':''} · ${d.land?'landscape':'portrait'}</small></h1></div>
+ return `<div class="bar"><button data-act="back">‹ Back</button><h1>Print preview<small>${esc(v.title||TYPES[v.type].name)} · ${pages.length} page${pages.length>1?'s':''} · ${d.land?'landscape':'portrait'}</small></h1></div>
  <div class="print-wrap"><div>
  <div class="field"><span class="flabel">Paper</span><div class="seg"><button class="${SET.paper==='letter'?'on':''}" data-act="paper" data-v="letter">US Letter</button><button class="${SET.paper==='a4'?'on':''}" data-act="paper" data-v="a4">A4</button></div></div>
- <div class="field"><span class="flabel">Options</span><div class="seg"><button class="${S.cut?'on':''}" data-act="tg" data-k="cut" aria-pressed="${S.cut}">✂ Cut lines</button>${looseOk?`<button class="${S.loose?'on':''}" data-act="tg" data-k="loose" aria-pressed="${S.loose}">+ Loose cards</button>`:''}</div></div>
- <div class="field"><span class="flabel">Pictures</span><div class="seg">${[['colour','Colour'],['grey','Black & white'],['outline','Outline']].map(([k,n])=>`<button class="${S.ink===k?'on':''}" data-act="ink" data-v="${k}">${n}</button>`).join('')}</div>
- <p class="small" style="margin-top:6px">${S.ink==='colour'?'Full colour.':S.ink==='grey'?'The same pictures in shades of grey, for a black-and-white printer.':'Black outlines only: least ink, and children can colour them in. A few pictures lose detail in outline, so check the preview.'}</p></div>
+ <div class="field"><span class="flabel">Options</span><div class="seg"><button class="sw ${S.cut?'on':''}" role="switch" aria-checked="${S.cut}" data-act="tg" data-k="cut"><i></i>Cut lines: ${S.cut?'On':'Off'}</button>${looseOk?`<button class="sw ${S.loose?'on':''}" role="switch" aria-checked="${S.loose}" data-act="tg" data-k="loose"><i></i>Loose cards: ${S.loose?'On':'Off'}</button>`:''}</div></div>
+ <div class="field"><span class="flabel">Pictures</span><div class="seg">${[['colour','Color'],['grey','Black & white'],['outline','Outline']].map(([k,n])=>`<button class="${S.ink===k?'on':''}" data-act="ink" data-v="${k}">${n}</button>`).join('')}</div>
+ <p class="small" style="margin-top:6px">${S.ink==='colour'?'Full color.':S.ink==='grey'?'The same pictures in shades of grey, for a black-and-white printer.':'Black outlines only: least ink, and children can colour them in. A few pictures lose detail in outline, so check the preview.'}</p></div>
  ${v.type==='cards'?`<div class="field"><span class="flabel">Card size</span><div class="seg">${CONFIG.cardSizes.map(n=>`<button class="${v.opts.size===n?'on':''}" data-act="opt" data-k="size" data-v="${n}">${n} in (${(n*2.54).toFixed(1).replace('.0','')} cm)</button>`).join('')}</div></div>`:''}
  ${v.type==='schedule'&&v.items.length>20?'<div class="tip">This schedule has more than 20 steps, so the pictures print small and may not fit on one page. Splitting it into two visuals works better.</div>':''}
- <button class="wide primary" data-act="doprint">⎙ Print or save as PDF</button>
+ <button class="wide primary" data-act="doprint">🖨 Print or save as PDF</button>
  <div class="tip" style="font-size:14px">In the print box: Scale <b>100%</b> (or "Actual size"), Margins <b>None</b>, and the same paper size as here. Printing is easiest on a laptop; on a phone, choose "Save as PDF".</div>
  </div><div class="pages ${S.cut?'':'nocut'} ${S.ink}" id="pages">${pages.map(p=>`<div class="pwrap" data-w="${d.w}" data-h="${d.h}">${p}</div>`).join('')}</div></div>`}
 function scalePages(){const box=document.getElementById('pages');if(!box)return;const avail=Math.min(box.clientWidth-24,820);
@@ -475,7 +513,7 @@ const daysSince=t=>Math.floor((Date.now()-t)/864e5);
 const sinceTxt=t=>{const n=daysSince(t);return n<=0?'today':n===1?'yesterday':n+' days ago'};
 const mb=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(1)+' MB';
 // Due when something changed since the last backup and the last backup is a week old (or there is none).
-const due=()=>DB.visuals.length>0&&(SET.changedAt||0)>(SET.lastBackup||0)&&(!SET.lastBackup||daysSince(SET.lastBackup)>=CONFIG.backupEveryDays);
+const due=()=>DB.visuals.length>0&&(DB.visuals.filter(v=>!v.sample).length>=3||daysSince(SET.firstUse||Date.now())>=3)&&(SET.changedAt||0)>(SET.lastBackup||0)&&(!SET.lastBackup||daysSince(SET.lastBackup)>=CONFIG.backupEveryDays);
 async function backupFile(){const photos={};const used=new Set();DB.visuals.forEach(v=>v.items.forEach(it=>it.photo&&used.add(it.photo)));
  for(const id of used){if(!PHOTO.has(id))continue;const blob=(await idb.get('photos',id))?.blob;if(blob)photos[id]=await blobToData(blob)}
  const text=JSON.stringify({app:'aba-tools-visuals-maker',format:1,saved:new Date().toISOString(),visuals:DB.visuals,photos});
@@ -501,10 +539,10 @@ function cleanVisual(v){if(!v||typeof v!=='object'||typeof v.id!=='string'||!/^[
  if(v.type==='firstthen')opts.last=o.last===true;
  if(v.type==='token'){opts.count=CONFIG.tokenCounts.includes(o.count)?o.count:d.count;opts.token=CONFIG.tokenPictures.includes(o.token)?o.token:d.token}
  if(v.type==='cards'){opts.size=CONFIG.cardSizes.includes(o.size)?o.size:d.size;opts.label=['below','above','none'].includes(o.label)?o.label:d.label}
- let items=v.items.filter(it=>it&&typeof it==='object').slice(0,200).map(it=>({w:String(it.w??'').slice(0,500),s:has(PIC,it.s)?it.s:null,photo:typeof it.photo==='string'&&/^p[a-z0-9]{1,40}$/i.test(it.photo)?it.photo:null,auto:it.auto===true}));
+ let items=v.items.filter(it=>it&&typeof it==='object').slice(0,200).map(it=>({w:String(it.w??'').slice(0,500),s:has(PIC,it.s)?it.s:null,photo:typeof it.photo==='string'&&/^p[a-z0-9]{1,40}$/i.test(it.photo)?it.photo:null,auto:it.auto===true,...(it.ex===true?{ex:true}:{})}));
  if(v.type==='token')items=items.slice(0,1);
  while(items.length<(v.type==='firstthen'?3:1))items.push(T('',null));
- const up=+v.updated;const out={id:v.id,type:v.type,title:String(v.title??'').slice(0,200),items,opts,updated:Number.isFinite(up)&&up>0?up:Date.now()};if(v.sample===true)out.sample=true;return out}
+ const up=+v.updated;const out={id:v.id,type:v.type,title:String(v.title??'').slice(0,200),items,opts,updated:Number.isFinite(up)&&up>0?up:Date.now()};if(v.sample===true)out.sample=true;if(v.autoTitle===true&&v.type==='firstthen')out.autoTitle=true;return out}
 app.addEventListener('change',async e=>{if(e.target.id!=='restore'||!e.target.files[0])return;const f=e.target.files[0];e.target.value='';
  let data;try{data=JSON.parse(await f.text())}catch(x){}
  if(!data||data.app!=='aba-tools-visuals-maker'||!Array.isArray(data.visuals)){toast('That file is not a visuals maker backup.');return}
@@ -522,17 +560,19 @@ app.addEventListener('change',async e=>{if(e.target.id!=='restore'||!e.target.fi
 // ---------- Editing ----------
 app.addEventListener('input',e=>{const el=e.target,k=el.dataset.in;if(!k)return;
  if(k==='voice'){SET.voice=el.value;saveSettings();return}
- const v=cur();if(!v)return;if(k==='title')v.title=el.value;
- if(k==='w'){const i=+el.dataset.i,it=v.items[i];it.w=el.value;
+ const v=cur();if(!v)return;if(k==='title'){v.title=el.value;v.autoTitle=v.type==='firstthen'&&!el.value.trim()}
+ if(k==='w'){const i=+el.dataset.i,it=v.items[i];it.w=el.value;delete it.ex;
   if(it.auto&&!it.photo){const m=match(el.value);if(m||v.type!=='story')it.s=m}
-  const pb=document.getElementById('pb'+i);if(pb)pb.innerHTML=pic(it)}
+  const pb=document.getElementById('pb'+i);if(pb)pb.innerHTML=epic(it);
+  if(v.autoTitle){v.title=ftTitle(v);const tt=document.getElementById('ttl');if(tt)tt.value=v.title}}
  queueSave(v);refreshPv()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=cur(),i=+b.dataset.i;
  switch(a){
  case 'home':go('home');break;
  case 'about':go('about');break;
  case 'new':go('pick');break;
- case 'create':{const nv=make(b.dataset.type);DB.visuals.push(nv);queueSave(nv);go('edit',nv.id);break}
+ case 'create':{const nv=make(b.dataset.type,true);nv.draft=true;S.fresh=nv.id;DB.visuals.push(nv);go('edit',nv.id);break}
+ case 'example':{S.fresh=null;const was={title:v.title,items:v.items,opts:v.opts,autoTitle:v.autoTitle},typed=v.items.some(full);const s=clone(SAMPLES[v.type]);v.title=s.title;v.items=s.items.map(x=>({...x,ex:true}));v.opts=s.opts;if(v.type==='firstthen'){v.autoTitle=true;v.title=ftTitle(v)}queueSave(v);render();if(typed)toastUndo('Example filled in.',()=>{if(cur()!==v)return;Object.assign(v,was);queueSave(v);render()});else toast('Example filled in. Change any word, or use “Paste a list”.',3500);break}
  case 'open':go('edit',b.dataset.id);break;
  case 'showv':S.id=b.dataset.id;S.view={done:[],tok:0,page:0};openShow();break;
  case 'printv':S.back='home';go('print',b.dataset.id);break;
@@ -540,27 +580,33 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case 'delv':ask('Delete "'+(v.title||'Untitled')+'" from this device?','Delete',async()=>{DB.visuals=DB.visuals.filter(x=>x.id!==v.id);if(canSave)await idb.del('visuals',v.id).catch(storageFail);changed();cleanPhotos();go('home')});break;
  case 'clear':ask('Clear all words and pictures in this visual?','Clear',()=>{v.items.forEach(it=>{it.w='';it.s=null;it.photo=null;it.auto=true});queueSave(v);render();cleanPhotos()});break;
  case 'add':v.items.push(T('',null));queueSave(v);render();setTimeout(()=>{const ins=document.querySelectorAll('[data-in="w"]'),el=ins[ins.length-1];if(el){el.focus({preventScroll:true});el.scrollIntoView({block:'center'})}},30);break;
- case 'bulk':{const t=document.getElementById('bulk').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!t.length)break;
-  if(v.items.length===1&&!v.items[0].w&&!v.items[0].s&&!v.items[0].photo)v.items=[];t.forEach(w=>v.items.push({w,s:match(w),photo:null,auto:true}));queueSave(v);render();toast(`Added ${t.length}.`);break}
+ case 'bulk':{const t=document.getElementById('bulk').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!t.length){toast('Type or paste some words first, one per line.');break}
+  // Empty rows always make way; "Use these" also replaces example items.
+  const old=v.items.slice(),use=b.dataset.mode==='use',keep=v.items.filter(it=>full(it)&&!(use&&(it.ex||v.sample)));const lost=old.filter(full).length-keep.length;
+  v.items=keep.concat(t.map(w=>({w,s:match(w),photo:null,auto:true})));S.paste=false;S.view.done=[];queueSave(v);render();
+  toastUndo(lost?`Replaced ${lost} example${lost===1?'':'s'} with ${t.length}.`:`Added ${t.length}.`,()=>{if(cur()!==v)return;v.items=old;queueSave(v);render()});break}
  case 'up':if(i>0){[v.items[i-1],v.items[i]]=[v.items[i],v.items[i-1]];queueSave(v);render()}break;
  case 'down':if(i<v.items.length-1){[v.items[i+1],v.items[i]]=[v.items[i],v.items[i+1]];queueSave(v);render()}break;
- case 'del':if(v.items.length>1){v.items.splice(i,1);S.view.page=Math.min(S.view.page,v.items.length);S.view.done=S.view.done.filter(x=>x<v.items.length);queueSave(v);render();cleanPhotos()}break;
- case 'opt':{const k=b.dataset.k;let val=b.dataset.v;if(k==='last')val=val==='1';else if(k==='count'||k==='size')val=+val;v.opts[k]=val;if(k==='count')S.view.tok=Math.min(S.view.tok,val);queueSave(v);render();break}
+ case 'del':if(v.items.length>1){const [gone]=v.items.splice(i,1);S.view.page=Math.min(S.view.page,v.items.length);S.view.done=[];queueSave(v);render();
+  const nn=noun(v);toastUndo(`${nn[0].toUpperCase()+nn.slice(1)} ${i+1} removed.`,()=>{if(cur()!==v)return;v.items.splice(Math.min(i,v.items.length),0,gone);queueSave(v);render()})}break;
+ case 'undo':{const f=undoFn;undoFn=null;document.getElementById('toast').style.display='none';if(f)f();break}
+ case 'pastebox':S.paste=!S.paste;render();if(S.paste)setTimeout(()=>document.getElementById('bulk')?.focus(),30);break;
+ case 'opt':{const k=b.dataset.k;let val=b.dataset.v;if(k==='last')val=val==='1';else if(k==='count'||k==='size')val=+val;v.opts[k]=val;if(v.autoTitle)v.title=ftTitle(v);if(k==='count')S.view.tok=Math.min(S.view.tok,val);queueSave(v);render();break}
  case 'pickpic':openPicker(i);break;
  case 'cat':S.cat=b.dataset.k;drawPicker();break;
- case 'setsym':{const it=v.items[S.pick];it.s=b.dataset.s||null;it.photo=null;it.auto=false;queueSave(v);closePicker();render();cleanPhotos();break}
+ case 'setsym':{const it=v.items[S.pick];delete it.ex;it.s=b.dataset.s||null;it.photo=null;it.auto=false;queueSave(v);closePicker();render();cleanPhotos();break}
  case 'closepick':closePicker();break;
- case 'readall':readAll(v);break;
+ case 'readall':if(curU){curU=null;speechSynthesis.cancel();reading(false)}else readAll(v);break;
  case 'show':openShow();break;
  case 'closeshow':closeShow();break;
  case 'print':S.back='edit';go('print');break;
  case 'back':go(S.back||'edit');break;
- case 'vdone':{const d=S.view.done;const k=d.indexOf(i);if(k<0){d.push(i);say(v.items[i].w)}else d.splice(k,1);refreshView();break}
+ case 'vdone':{const d=S.view.done;const k=d.indexOf(i);if(k<0){d.push(i);say(SV(v).items[i]?.w)}else d.splice(k,1);refreshView();break}
  case 'tok':{S.view.tok=i<S.view.tok?i:i+1;if(S.view.tok>=v.opts.count)say('Board full! Time for '+v.items[0].w);refreshView();break}
  case 'tokreset':S.view.tok=0;refreshView();break;
- case 'pg':{S.view.page=Math.max(0,Math.min(v.items.length,S.view.page+ +b.dataset.d));refreshView();const p=S.view.page;say(p===0?v.title:v.items[p-1].w);break}
- case 'sayp':{const p=Math.min(S.view.page,v.items.length);say(p===0?v.title:v.items[p-1].w);break}
- case 'sayi':say(v.items[i].w);break;
+ case 'pg':{const sv=SV(v);S.view.page=Math.max(0,Math.min(sv.items.length,S.view.page+ +b.dataset.d));refreshView();const p=S.view.page;say(p===0?v.title:sv.items[p-1].w);break}
+ case 'sayp':{const sv=SV(v),p=Math.min(S.view.page,sv.items.length);say(p===0?v.title:sv.items[p-1].w);break}
+ case 'sayi':say(SV(v).items[i]?.w);break;
  case 'sayw':say(b.dataset.w);break;
  case 'paper':SET.paper=b.dataset.v;saveSettings();render();break;
  case 'tg':S[b.dataset.k]=!S[b.dataset.k];render();break;
@@ -575,7 +621,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case 'samples':Object.keys(SAMPLES).forEach(t=>{const nv=make(t);DB.visuals.push(nv);queueSave(nv);nv.sample=true});toast('The 6 examples were added.');go('home');break;
  case 'wipe':ask('Delete ALL visuals and photos on this device? This cannot be undone.','Delete all',async()=>{try{for(const x of DB.visuals)if(canSave)await idb.del('visuals',x.id)}catch(err){storageFail(err)}DB.visuals=[];changed();await cleanPhotos();toast('All visuals deleted.');go('home')},'<p style="padding:12px" class="small">Tip: save a backup file first if you might want them back.</p>');break;
  }});
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sheet.classList.contains('open'))closePicker();else if(document.getElementById('show').classList.contains('open'))closeShow()});
+addEventListener('keydown',e=>{const el=e.target;
+ if(e.key==='Enter'&&el.matches?.('input[data-in="w"]')&&!e.isComposing){e.preventDefault();const ins=[...document.querySelectorAll('[data-in="w"]')],k=ins.indexOf(el);
+  if(k<ins.length-1){ins[k+1].focus();ins[k+1].select?.()}else if(TYPES[cur()?.type]?.add)document.querySelector('[data-act="add"]')?.click();else el.blur();return}
+ if(e.key!=='Escape')return;if(sheet.classList.contains('open'))closePicker();else if(document.getElementById('show').classList.contains('open'))closeShow()});
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(S.screen==='print')scalePages();if(S.screen==='edit')refreshPv()},120)});
 addEventListener('pagehide',()=>{if(pending.size)flush()});
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='hidden'&&pending.size)flush();if(document.visibilityState==='visible'&&document.getElementById('show').classList.contains('open')&&!wake){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}});
@@ -590,6 +639,7 @@ async function boot(){
  }catch(e){canSave=false;storageFail(e)}
  if(!SET.paper)SET.paper=/^en-(US|CA)|^es-(US|MX)|^fr-CA/i.test(navigator.language||'')?'letter':'a4';
  if(!SET.seeded){SET.seeded=true;Object.keys(SAMPLES).forEach((t,i)=>{const v=make(t);v.sample=true;v.updated=Date.now()-i*60000;DB.visuals.push(v);if(canSave)idb.put('visuals',v).catch(storageFail)});saveSettings()}
+ if(!SET.firstUse){SET.firstUse=Date.now();saveSettings()}
  try{FOLDER=canFolder&&canSave&&await idb.get('meta','folder')||null}catch(e){FOLDER=null}
  render();autoBackup();
  if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
