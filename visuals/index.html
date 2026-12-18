@@ -183,6 +183,7 @@ const CONFIG={
  tokenCounts:[3,4,5,6,8,10],
  cardSizes:[1.5,2,2.5,3],      // inches
  photoMaxPx:800,               // photos are shrunk to this, then kept on the device
+ backupEveryDays:7,            // weekly backup reminder / automatic folder backup
  credit:'Pictures: OpenMoji (openmoji.org), CC BY-SA 4.0',
 };
 
@@ -250,9 +251,10 @@ let SET={voice:'',rate:0.9,paper:'',seeded:false};
 let canSave=true,warned=false;
 function storageFail(e){if(!warned){warned=true;toast(e&&e.name==='QuotaExceededError'?'Could not save: this device is out of space for this app.':'This browser is not letting the app save (private window?). Changes last until you close it.',6000)}}
 const pending=new Set();let saveT;
-function queueSave(v){v.updated=Date.now();pending.add(v.id);clearTimeout(saveT);saveT=setTimeout(flush,300);mark('Saving…')}
+function changed(){SET.changedAt=Date.now();saveSettings()}
+function queueSave(v){v.updated=Date.now();delete v.sample;pending.add(v.id);clearTimeout(saveT);saveT=setTimeout(flush,300);mark('Saving…')}
 async function flush(){const ids=[...pending];pending.clear();if(!canSave)return;
- try{const list=ids.map(id=>DB.visuals.find(x=>x.id===id)).filter(Boolean);if(list.length)await idb.putMany('visuals',list);mark('Saved on this device ✓')}catch(e){storageFail(e);mark('Not saved')}}
+ try{const list=ids.map(id=>DB.visuals.find(x=>x.id===id)).filter(Boolean);if(list.length){await idb.putMany('visuals',list);changed()}mark('Saved on this device ✓');autoBackup()}catch(e){storageFail(e);mark('Not saved')}}
 function mark(t){const s=document.getElementById('svd');if(s)s.textContent=t}
 function saveSettings(){if(canSave)idb.put('meta',SET,'settings').catch(storageFail)}
 async function cleanPhotos(){const used=new Set();DB.visuals.forEach(v=>v.items.forEach(it=>it.photo&&used.add(it.photo)));
@@ -284,13 +286,14 @@ const isWide=()=>matchMedia('(min-width:900px)').matches;
 function go(screen,id){S.screen=screen;if(id!==undefined){S.id=id;S.view={done:[],tok:0,page:0}}render();window.scrollTo(0,0)}
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
 function render(){if(S.screen!=='home'&&S.screen!=='pick'&&S.screen!=='about'&&!cur())S.screen='home';
- const f={home,pick,edit,print:printScreen,about}[S.screen];app.innerHTML=f();if(S.screen==='print')scalePages();if(S.screen==='edit')refreshPv()}
+ const f={home,pick,edit,print:printScreen,about}[S.screen];app.innerHTML=f();if(S.screen==='print')scalePages();if(S.screen==='edit')refreshPv();if(S.screen==='about')backupSize().then(({n,k})=>{const e=document.getElementById('bsize');if(e)e.textContent=`A backup now is about ${mb(n)}${k?` with ${k} photo${k===1?'':'s'}`:''}.`})}
 function listName(v){return v.type==='token'?(v.title+' '+(v.items[0].w||'')).trim():(v.title||'Untitled')}
 
 function home(){const list=[...DB.visuals].sort((a,b)=>b.updated-a.updated);
  return `<div class="bar"><h1>Visuals maker<small>Make visuals fast. Saved on this device.</small></h1><button data-act="about">About</button></div>
  <div class="home-wrap"><div>
  <button class="wide primary" data-act="new">+ New visual</button>
+ ${due()&&SET.snooze!==day()?`<div class="tip"><b>Time for this week's backup.</b> ${SET.lastBackup?'Last backup was '+sinceTxt(SET.lastBackup):'No backup yet'}. If this phone is lost or its browser data is cleared, your visuals are gone.<div class="seg" style="margin-top:8px">${FOLDER?`<button data-act="foldersave">Save to “${esc(FOLDER.name)}”</button>`:''}<button data-act="backup">${FOLDER?'Download instead':'Save backup'}</button><button data-act="snooze">Not today</button></div></div>`:''}
  <h2>My visuals (${list.length})</h2>
  ${list.length?'':'<p class="tip blue">Nothing here yet. Tap "New visual" to start.</p>'}
  <div class="rows">${list.map(v=>`<div class="row"><div class="ic">${pic(v.items.find(i=>i.s||i.photo))}</div><button class="tx" data-act="open" data-id="${esc(v.id)}"><b>${esc(listName(v))}</b><span>${TYPES[v.type].name} · ${ago(v.updated)}</span></button><button class="ra" data-act="showv" data-id="${esc(v.id)}" aria-label="Show ${esc(listName(v))} on screen">▶</button><button class="ra" data-act="printv" data-id="${esc(v.id)}" aria-label="Print ${esc(listName(v))}">⎙</button></div>`).join('')}</div>
@@ -446,9 +449,14 @@ function about(){const v=pickVoice();const ok='speechSynthesis' in window;
  <button style="margin-top:10px" data-act="sayw" data-w="First, table work. Then, tablet.">🔊 Test the voice</button>
  ${v?`<p class="small" style="margin-top:8px">More voices: on Android, Settings › Accessibility › Text-to-speech › Install voice data (menu names differ a little between phones).</p>`:''}`:'<p>Read aloud is not available in this browser.</p>'}</div>
  <h2>Privacy</h2><div class="field"><p>Everything stays on this device: no account, no server, no tracking. The page is set to block all internet requests, and read aloud uses only the device's own voices. Photos you add are shrunk and kept only in this browser. Use nicknames, not full names. Clearing this browser's data for this site deletes your visuals, so save a backup file now and then.</p></div>
- <h2>Backup</h2><div class="field"><p class="small" style="margin-bottom:8px">A backup file holds all your visuals and their photos. Keep it somewhere private. You can also use it to move your visuals to another phone or laptop.</p>
- <div class="seg"><button data-act="backup">Save a backup file</button><label class="filebtn" style="background:var(--soft);color:var(--ink)">Open a backup file<input type="file" accept=".json,application/json" id="restore" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
- ${SET.lastBackup?`<p class="small" style="margin-top:6px">Last backup: ${new Date(SET.lastBackup).toLocaleString()}</p>`:''}</div>
+ <h2>Backup</h2><div class="field"><p><b>Your visuals live only in this browser.</b> Clearing the browser's data (or "site data" for this page), uninstalling the browser or losing the phone deletes them. A backup file is a copy outside the browser that brings them back.</p>
+ <p class="small" style="margin:8px 0">The file holds all your visuals and their photos. Keep it somewhere private. You can also use it to move your visuals to another phone or laptop. Opening a backup only adds visuals; it never deletes any.</p>
+ <div class="seg"><button data-act="backup" ${DB.visuals.length?'':'disabled'}>Save a backup file</button><label class="filebtn" style="background:var(--soft);color:var(--ink)">Open a backup file<input type="file" accept=".json,application/json" id="restore" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
+ <p class="small" style="margin-top:6px">Last backup: ${SET.lastBackup?new Date(SET.lastBackup).toLocaleString()+' ('+sinceTxt(SET.lastBackup)+')':'never'}. <span id="bsize"></span></p></div>
+ <h2>Automatic weekly backup</h2><div class="field">${canFolder?(FOLDER?`<p class="small">Every ${CONFIG.backupEveryDays} days the app saves a backup to the folder “${esc(FOLDER.name)}” when you open it or make a change. If the browser asks for permission again, the weekly reminder lets you allow it with one tap.</p>
+ <div class="seg" style="margin-top:8px"><button data-act="foldersave">Save to the folder now</button><button data-act="forgetfolder">Stop using this folder</button></div>`:
+ `<p class="small">Pick a folder once and the app saves a backup there every ${CONFIG.backupEveryDays} days when you open it (the browser may sometimes ask you to allow it again). Choose one that is not inside the browser, such as Documents.</p><button style="margin-top:8px" data-act="pickfolder" ${DB.visuals.length?'':'disabled'}>Choose a backup folder</button>`)
+ :`<p class="small">This browser can't save to a folder by itself, so the app reminds you every ${CONFIG.backupEveryDays} days to save a backup with one tap.</p>`}</div>
  <h2>Pictures and font</h2><div class="field"><p>Pictures: <b>OpenMoji</b> – the open-source emoji and icon project (openmoji.org), version ${esc(String(self.PICS_VERSION||'').replace('openmoji-',''))}. License: CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). Labels and search words were added by ABA Tools; the pictures are unchanged except for file size. OpenMoji does not endorse this tool. Each printed page carries a short credit.</p>
  <p style="margin-top:8px">Font: <b>Andika</b> 7.000 by SIL Global, under the SIL Open Font License 1.1. Andika is a reserved font name of SIL.</p>
  <p class="small" style="margin-top:8px">The full licence texts are in the <i>licenses</i> folder next to this app.</p></div>
@@ -457,11 +465,37 @@ function about(){const v=pickVoice();const ok='speechSynthesis' in window;
  <div style="height:20px"></div></div>`}
 const blobToData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
 function dataToBlob(d){const m=/^data:([^;,]+);base64,(.*)$/.exec(d||'');if(!m)throw new Error('bad photo');const bin=atob(m[2]);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:m[1]})}
-async function backup(){try{const photos={};const used=new Set();DB.visuals.forEach(v=>v.items.forEach(it=>it.photo&&used.add(it.photo)));
- for(const id of used){if(!PHOTO.has(id))continue;const blob=await (await idb.get('photos',id))?.blob;if(blob)photos[id]=await blobToData(blob)}
- const data={app:'aba-tools-visuals-maker',format:1,saved:new Date().toISOString(),visuals:DB.visuals,photos};
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='visuals-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
- SET.lastBackup=Date.now();saveSettings();render();toast('Backup file saved. Keep it somewhere private.')}catch(e){toast('Could not make the backup file.')}}
+// ---------- Backup (same approach as the tracker) ----------
+// A backup file holds every visual and its photos. It is saved to Downloads, or (Chrome on Android
+// and computers) to a folder the user picks once; the app then saves there weekly by itself.
+const canFolder='showDirectoryPicker' in self;
+let FOLDER=null; // the backup folder the user chose
+const day=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const daysSince=t=>Math.floor((Date.now()-t)/864e5);
+const sinceTxt=t=>{const n=daysSince(t);return n<=0?'today':n===1?'yesterday':n+' days ago'};
+const mb=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(1)+' MB';
+// Due when something changed since the last backup and the last backup is a week old (or there is none).
+const due=()=>DB.visuals.length>0&&(SET.changedAt||0)>(SET.lastBackup||0)&&(!SET.lastBackup||daysSince(SET.lastBackup)>=CONFIG.backupEveryDays);
+async function backupFile(){const photos={};const used=new Set();DB.visuals.forEach(v=>v.items.forEach(it=>it.photo&&used.add(it.photo)));
+ for(const id of used){if(!PHOTO.has(id))continue;const blob=(await idb.get('photos',id))?.blob;if(blob)photos[id]=await blobToData(blob)}
+ const text=JSON.stringify({app:'aba-tools-visuals-maker',format:1,saved:new Date().toISOString(),visuals:DB.visuals,photos});
+ return{name:'visuals-backup-'+day()+'.json',text,size:new Blob([text]).size,photos:Object.keys(photos).length}}
+function backupDone(){SET.lastBackup=Date.now();saveSettings()}
+async function backup(){try{const f=await backupFile();
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([f.text],{type:'application/json'}));a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+ backupDone();render();toast(`Backup file saved to Downloads (${mb(f.size)}). Keep it somewhere private.`,4000)}catch(e){toast('Could not make the backup file.')}}
+async function writeToFolder(ask){if(!FOLDER)return false;const o={mode:'readwrite'};let p=await FOLDER.queryPermission(o);
+ if(p!=='granted'&&ask)p=await FOLDER.requestPermission(o);if(p!=='granted')return false;
+ const f=await backupFile(),fh=await FOLDER.getFileHandle(f.name,{create:true}),w=await fh.createWritable();await w.write(f.text);await w.close();backupDone();return f}
+let autoBusy=false;
+async function autoBackup(){if(!FOLDER||!due()||autoBusy)return;autoBusy=true;try{const f=await writeToFolder(false);if(f){render();toast(`Weekly backup saved to “${FOLDER.name}” (${mb(f.size)})`)}}catch(e){}finally{autoBusy=false}}
+async function pickFolder(){try{const h=await showDirectoryPicker({id:'visuals-backups',mode:'readwrite'});FOLDER=h;if(canSave)await idb.put('meta',h,'folder');const f=await writeToFolder(true);render();
+ toast(f?`Backup saved to “${h.name}” (${mb(f.size)}). Next one in ${CONFIG.backupEveryDays} days.`:'Folder chosen, but saving was not allowed.',4000)}catch(e){if(e&&e.name!=='AbortError')toast("Couldn't use that folder. Try another, such as Documents.")}}
+async function folderSave(){try{const f=await writeToFolder(true);render();toast(f?`Backup saved to “${FOLDER.name}” (${mb(f.size)})`:'Saving to the folder was not allowed.')}catch(e){toast("Couldn't save to the folder. Use “Save a backup file” instead.")}}
+async function forgetFolder(){FOLDER=null;if(canSave)await idb.del('meta','folder').catch(()=>{});render();toast('The app no longer saves to that folder.')}
+// Rough size of a backup file, shown in About before saving.
+async function backupSize(){let n=2000+JSON.stringify(DB.visuals).length,k=0;const used=new Set();DB.visuals.forEach(v=>v.items.forEach(it=>it.photo&&used.add(it.photo)));
+ try{for(const p of await idb.all('photos'))if(p&&used.has(p.id)&&p.blob){n+=Math.ceil(p.blob.size*4/3)+40;k++}}catch(e){}return{n,k}}
 function cleanVisual(v){if(!v||typeof v!=='object'||typeof v.id!=='string'||!/^[a-z0-9]{1,40}$/i.test(v.id)||!has(TYPES,v.type)||!Array.isArray(v.items))return null;
  const d=SAMPLES[v.type].opts,o=v.opts&&typeof v.opts==='object'?v.opts:{},opts={};
  if(v.type==='firstthen')opts.last=o.last===true;
@@ -470,17 +504,20 @@ function cleanVisual(v){if(!v||typeof v!=='object'||typeof v.id!=='string'||!/^[
  let items=v.items.filter(it=>it&&typeof it==='object').slice(0,200).map(it=>({w:String(it.w??'').slice(0,500),s:has(PIC,it.s)?it.s:null,photo:typeof it.photo==='string'&&/^p[a-z0-9]{1,40}$/i.test(it.photo)?it.photo:null,auto:it.auto===true}));
  if(v.type==='token')items=items.slice(0,1);
  while(items.length<(v.type==='firstthen'?3:1))items.push(T('',null));
- const up=+v.updated;return {id:v.id,type:v.type,title:String(v.title??'').slice(0,200),items,opts,updated:Number.isFinite(up)&&up>0?up:Date.now()}}
+ const up=+v.updated;const out={id:v.id,type:v.type,title:String(v.title??'').slice(0,200),items,opts,updated:Number.isFinite(up)&&up>0?up:Date.now()};if(v.sample===true)out.sample=true;return out}
 app.addEventListener('change',async e=>{if(e.target.id!=='restore'||!e.target.files[0])return;const f=e.target.files[0];e.target.value='';
  let data;try{data=JSON.parse(await f.text())}catch(x){}
  if(!data||data.app!=='aba-tools-visuals-maker'||!Array.isArray(data.visuals)){toast('That file is not a visuals maker backup.');return}
  const list=data.visuals.map(cleanVisual).filter(Boolean);let added=0,updated=0;
+ // Examples nobody has edited (e.g. the ones added again after the browser's data was cleared) make way for the backup.
+ const ids=new Set(list.map(v=>v.id)),ex=list.length?DB.visuals.filter(v=>v.sample&&!ids.has(v.id)):[];
  ask(`Add ${list.length} visual${list.length===1?'':'s'} from this backup?`,'Add them',async()=>{
   try{const ph=data.photos&&typeof data.photos==='object'?data.photos:{};
    for(const id of Object.keys(ph)){if(!/^p[a-z0-9]{1,40}$/i.test(id)||PHOTO.has(id))continue;let blob;try{blob=dataToBlob(ph[id]);if(!/^image\//.test(blob.type))continue}catch(x){continue}if(canSave)await idb.put('photos',{id,blob});PHOTO.set(id,URL.createObjectURL(blob))}
-   for(const v of list){const old=DB.visuals.find(x=>x.id===v.id);if(old&&old.updated>=v.updated)continue;if(old){Object.assign(old,v);updated++}else{DB.visuals.push(v);added++}if(canSave)await idb.put('visuals',v)}
-   await cleanPhotos();toast(`Added ${added}, updated ${updated}. Visuals already newer on this device were kept.`,4000);go('home')}catch(x){storageFail(x)}},
-  '<p style="padding:12px" class="small">Nothing is deleted. A visual that is already here is only replaced if the backup copy is newer.</p>')});
+   for(const x of ex)if(canSave)await idb.del('visuals',x.id);DB.visuals=DB.visuals.filter(x=>!ex.includes(x));
+   for(const v of list){const old=DB.visuals.find(x=>x.id===v.id);if(old&&old.updated>=v.updated)continue;if(old){if(!v.sample)delete old.sample;Object.assign(old,v);updated++}else{DB.visuals.push(v);added++}if(canSave)await idb.put('visuals',v)}
+   if(added||updated)changed();await cleanPhotos();toast(`Added ${added}, updated ${updated}. Visuals already newer on this device were kept.`,4000);go('home')}catch(x){storageFail(x)}},
+  `<p style="padding:12px" class="small">${ex.length?`The ${ex.length} example${ex.length===1?'':'s'} you haven't changed will be taken away first (you can add them again in About). `:''}Nothing you made is deleted. A visual that is already here is only replaced if the backup copy is newer.</p>`)});
 
 // ---------- Editing ----------
 app.addEventListener('input',e=>{const el=e.target,k=el.dataset.in;if(!k)return;
@@ -500,7 +537,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case 'showv':S.id=b.dataset.id;S.view={done:[],tok:0,page:0};openShow();break;
  case 'printv':S.back='home';go('print',b.dataset.id);break;
  case 'dup':{const c=clone(v);c.id=uid();c.title=(v.title||'Untitled')+' (copy)';DB.visuals.push(c);queueSave(c);go('edit',c.id);toast('Copy made. Change the name or a picture.');break}
- case 'delv':ask('Delete "'+(v.title||'Untitled')+'" from this device?','Delete',async()=>{DB.visuals=DB.visuals.filter(x=>x.id!==v.id);if(canSave)await idb.del('visuals',v.id).catch(storageFail);cleanPhotos();go('home')});break;
+ case 'delv':ask('Delete "'+(v.title||'Untitled')+'" from this device?','Delete',async()=>{DB.visuals=DB.visuals.filter(x=>x.id!==v.id);if(canSave)await idb.del('visuals',v.id).catch(storageFail);changed();cleanPhotos();go('home')});break;
  case 'clear':ask('Clear all words and pictures in this visual?','Clear',()=>{v.items.forEach(it=>{it.w='';it.s=null;it.photo=null;it.auto=true});queueSave(v);render();cleanPhotos()});break;
  case 'add':v.items.push(T('',null));queueSave(v);render();setTimeout(()=>{const ins=document.querySelectorAll('[data-in="w"]'),el=ins[ins.length-1];if(el){el.focus({preventScroll:true});el.scrollIntoView({block:'center'})}},30);break;
  case 'bulk':{const t=document.getElementById('bulk').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!t.length)break;
@@ -531,8 +568,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case 'doprint':doPrint();break;
  case 'rate':SET.rate=+b.dataset.v;saveSettings();render();break;
  case 'backup':backup();break;
- case 'samples':Object.keys(SAMPLES).forEach(t=>{const nv=make(t);DB.visuals.push(nv);queueSave(nv)});toast('The 6 examples were added.');go('home');break;
- case 'wipe':ask('Delete ALL visuals and photos on this device? This cannot be undone.','Delete all',async()=>{try{for(const x of DB.visuals)if(canSave)await idb.del('visuals',x.id)}catch(err){storageFail(err)}DB.visuals=[];await cleanPhotos();toast('All visuals deleted.');go('home')},'<p style="padding:12px" class="small">Tip: save a backup file first if you might want them back.</p>');break;
+ case 'foldersave':folderSave();break;
+ case 'pickfolder':pickFolder();break;
+ case 'forgetfolder':forgetFolder();break;
+ case 'snooze':SET.snooze=day();saveSettings();render();break;
+ case 'samples':Object.keys(SAMPLES).forEach(t=>{const nv=make(t);DB.visuals.push(nv);queueSave(nv);nv.sample=true});toast('The 6 examples were added.');go('home');break;
+ case 'wipe':ask('Delete ALL visuals and photos on this device? This cannot be undone.','Delete all',async()=>{try{for(const x of DB.visuals)if(canSave)await idb.del('visuals',x.id)}catch(err){storageFail(err)}DB.visuals=[];changed();await cleanPhotos();toast('All visuals deleted.');go('home')},'<p style="padding:12px" class="small">Tip: save a backup file first if you might want them back.</p>');break;
  }});
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sheet.classList.contains('open'))closePicker();else if(document.getElementById('show').classList.contains('open'))closeShow()});
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(S.screen==='print')scalePages();if(S.screen==='edit')refreshPv()},120)});
@@ -548,8 +589,9 @@ async function boot(){
   for(const p of await idb.all('photos'))if(p&&p.blob)PHOTO.set(p.id,URL.createObjectURL(p.blob));
  }catch(e){canSave=false;storageFail(e)}
  if(!SET.paper)SET.paper=/^en-(US|CA)|^es-(US|MX)|^fr-CA/i.test(navigator.language||'')?'letter':'a4';
- if(!SET.seeded){SET.seeded=true;Object.keys(SAMPLES).forEach((t,i)=>{const v=make(t);v.updated=Date.now()-i*60000;DB.visuals.push(v);if(canSave)idb.put('visuals',v).catch(storageFail)});saveSettings()}
- render();
+ if(!SET.seeded){SET.seeded=true;Object.keys(SAMPLES).forEach((t,i)=>{const v=make(t);v.sample=true;v.updated=Date.now()-i*60000;DB.visuals.push(v);if(canSave)idb.put('visuals',v).catch(storageFail)});saveSettings()}
+ try{FOLDER=canFolder&&canSave&&await idb.get('meta','folder')||null}catch(e){FOLDER=null}
+ render();autoBackup();
  if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
  try{navigator.storage?.persist?.()}catch(e){}
 }
