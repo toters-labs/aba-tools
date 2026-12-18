@@ -1,7 +1,7 @@
 // Offline support: keeps a copy of the visuals maker's own files on the device.
 // Serves the saved copy first, then quietly fetches a fresh one for next time.
 // Bump VERSION when files are added or removed.
-const VERSION = 'aba-visuals-v5';
+const VERSION = 'aba-visuals-v6';
 const FILES = ['./', './index.html', './pictures.js', './manifest.webmanifest',
   './fonts/Andika-Regular.woff2', './fonts/Andika-Bold.woff2',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png'];

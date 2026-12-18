@@ -1,0 +1,14 @@
+{
+  "name": "Admin calculators",
+  "short_name": "Calculators",
+  "description": "Add up session times with billing rounding, work out a child's age in years and months, and check each RBT's monthly supervision. Everything stays on this device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2b3fcf",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

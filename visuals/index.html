@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Visuals maker</title>
-<meta name="description" content="Free visuals maker: visual schedules, first-then boards, token boards, picture stories, picture cards and steps strips. Show them on a phone or print them with cut lines. Works offline; everything stays on this device.">
+<meta name="description" content="Free visuals maker: visual schedules, first-then boards, token boards, picture stories, picture cards, steps strips, communication boards, feelings charts, reward charts and more. Show them on a phone or print them with cut lines. Works offline; everything stays on this device.">
 <meta name="theme-color" content="#0f7a6c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -178,12 +178,41 @@ details>summary{cursor:pointer;font-weight:600;color:var(--brand);min-height:36p
 .lh button{min-height:44px;background:#e9f5f2;color:var(--brand)}
 .row .ed{display:inline-block;margin-left:8px;color:var(--brand);font-weight:700}
 .row .ra.pr{width:auto;padding:0 12px;font-size:15px}
-#toast{align-items:center;gap:12px}
+#toast{align-items:center;gap:12px}#toast button{flex:none}
+summary.more{display:inline-block;padding:10px 14px;border:2px solid #d5d9e6;border-radius:12px;font-weight:700;cursor:pointer;min-height:44px}
 #toast button{min-height:40px;background:#fff;color:#1b2030;padding:0 14px}
 .sw i{display:inline-block;width:34px;height:20px;border-radius:10px;background:#c5cad6;position:relative;margin-right:8px;vertical-align:middle;flex:none}
 .sw i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
 .sw.on i{background:rgba(255,255,255,.45)}.sw.on i::after{left:16px}
 .vhint{text-align:center;color:#555;margin:-6px 0 10px}
+.vboard{display:grid;gap:8px}
+.vboard .vcard{padding:6px;gap:2px;min-width:0}.vboard .vcard>span{font-size:clamp(11px,calc(100vw / var(--c) / 7),20px);line-height:1.1}
+.vboard .wordonly span{font-size:clamp(11px,calc(100vw / var(--c) / 5.6),30px)!important;padding:2px;overflow-wrap:normal;word-break:normal;hyphens:manual}
+.vboard .wordonly{border-width:1.5px;border-radius:10px}
+.vcard.sel{outline:5px solid var(--brand);outline-offset:2px;background:#e9f5f2}
+.vcard.used{opacity:.35}
+.vfeel{grid-template-columns:repeat(auto-fill,minmax(min(130px,27vw),1fr));gap:8px}.vfeel .vcard{padding:6px}.vfeel.few{grid-template-columns:repeat(auto-fill,minmax(min(170px,40vw),1fr))}.vfeel .vcard span{font-size:clamp(14px,4.4vw,20px)}
+.vif{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ifcols{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.ifcol{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ifb{display:flex;flex-direction:column;align-items:center;gap:4px;border:4px solid #2b2f3a;border-radius:16px;padding:8px;background:#fff;width:100%;max-width:340px;font-family:inherit;height:auto;font-weight:700}
+.ifb.good{border-color:#1f7a45}.ifb.other{border-color:#b35c0f}
+.ifb .iflab{font-size:15px;color:#555}.ifb.good .iflab{color:#1f7a45}.ifb.other .iflab{color:#b35c0f}
+.ifb .pw{width:min(30vw,16vh,150px);aspect-ratio:1}.ifb.st{max-width:240px;padding:6px}.ifb.st .pw{width:min(20vw,10vh,110px)}.ifb>span:last-child{font-size:18px;text-align:center;overflow-wrap:break-word}
+.arr{font-size:26px;font-weight:900;line-height:1}
+.vaward{border:6px double #2b2f3a;border-radius:20px;padding:18px 14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fffdf5}
+.vaward .aw-t{font-size:28px;font-weight:700}.vaward .pw{width:min(44vw,180px);aspect-ratio:1}
+.vaward .aw-s{font-size:18px;color:#555}.vaward .aw-n{font-size:40px;font-weight:700;overflow-wrap:break-word}
+.vaward .aw-f{font-size:22px;overflow-wrap:break-word}.vaward .aw-d{font-size:16px;color:#555}
+.vstrip{display:flex;gap:6px;align-items:stretch;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
+.vsb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:3px solid #2b2f3a;border-radius:14px;padding:6px;background:#fff;width:96px;min-height:110px;font-family:inherit;font-weight:700;height:auto}
+.vsb .pw{width:100%;aspect-ratio:1}.vsb>span{font-size:17px;text-align:center}
+.vsb.st{background:#eef6ff}.vsb.slot{border-style:dashed;border-color:#9aa0b4;background:#fafbff}.vsb.rd{width:64px;font-size:28px}
+.vrw{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.rwb{display:flex;align-items:center;gap:8px;border:3px solid #2b2f3a;border-radius:14px;padding:8px}.rwb .pw{width:56px;height:56px;flex:none}
+.rwb span{display:block;font-size:13px;color:#555}.rwb b{font-size:18px;overflow-wrap:anywhere}
+.vtab{margin:0 auto;border-collapse:collapse}.vtab th{font-size:17px;padding:4px 10px 4px 0;text-align:start}.vtab td{padding:3px}
+.vtab .tok{width:48px;height:48px;padding:5px}
 </style>
 </head>
 <body>
@@ -200,6 +229,8 @@ const CONFIG={
  tokenPictures:['2B50','1F600','2705','2764','1FA99','1F31F'], // choices for token boards (OpenMoji codes)
  tokenCounts:[3,4,5,6,8,10],
  cardSizes:[1.5,2,2.5,3],      // inches
+ boardGrids:['2x3','3x3','3x4','4x4','4x5','5x6'], // communication board: columns x rows
+ rewardSpaces:[1,2,3,4,5],     // reward chart: spaces per day
  photoMaxPx:800,               // photos are shrunk to this, then kept on the device
  backupEveryDays:7,            // weekly backup reminder / automatic folder backup
  credit:'Pictures: OpenMoji (openmoji.org), CC BY-SA 4.0',
@@ -227,7 +258,7 @@ function match(text){const w=norm(text);if(!w)return null;
  return null}
 const URLS=new Map();
 function picUrl(h,bw){const k=h+(bw?'b':'c');let u=URLS.get(k);if(u)return u;if(!has(PIC,h))return '';const p=PIC[h];
- const inner=bw?(p.black||p.line):p.fill+p.line;
+ const inner=bw?(p.black||p.line||`<filter id="g"><feColorMatrix type="saturate" values="0"/></filter><g filter="url(#g)">${p.fill}</g>`):p.fill+p.line; // a few OpenMoji pictures have no black version: show the colour one in grey
  u=URL.createObjectURL(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">'+inner+'</svg>'],{type:'image/svg+xml'}));URLS.set(k,u);return u}
 const PHOTO=new Map(); // photo id -> object URL (photos stay in this browser's storage)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -239,10 +270,14 @@ function epic(it){return hasPic(it)?pic(it):'<div class="pic nopic"><span>Tap to
 // Child view: where there is no picture, the word is shown large instead of an empty box.
 function wp(x,lbl){return hasPic(x)?`<div class="pw">${pic(x)}</div>${lbl?`<span>${esc(x.w)}</span>`:''}`:`<div class="pw wordonly"><span>${esc(x.w)}</span></div>`}
 // Empty rows are left out of the child view, read-aloud and print (not for first-then and token boards).
-const SV=v=>{if(v.type==='firstthen'||v.type==='token')return v;const items=v.items.filter(full);return items.length&&items.length<v.items.length?{...v,items}:v};
-const noun=v=>({schedule:'step',story:'page',cards:'card',steps:'step'})[v.type]||'item';
+const SV=v=>{const T_=TYPES[v.type];if(T_.fixed)return v;const k=T_.keep||0,items=v.items.slice(0,k).concat(v.items.slice(k).filter(full));return items.length>k&&items.length<v.items.length?{...v,items}:v};
+const noun=v=>({schedule:'step',story:'page',cards:'card',steps:'step',board:'button',feelings:'feeling',sentence:'card'})[v.type]||'item';
 const lc=s=>s&&/^[A-Z][a-z]/.test(s)?s[0].toLowerCase()+s.slice(1):s;
-// First-then title follows the words until the user types a title.
+// Titles that follow the words until the user types a title (first-then, if-then map, sentence strip).
+const AUTO=['firstthen','ifthen','sentence','reward'];
+function autoT(v){const w=String(v.items[0]?.w||'').trim();if(v.type==='firstthen')return ftTitle(v);const w1=String(v.items[1]?.w||'').trim();if(v.type==='ifthen')return w||(w1?'If I '+lc(w1):'');if(v.type==='sentence'||v.type==='reward')return w;return ''}
+const forTxt=s=>String(s||'').trim().replace(/^for\s+/i,'');
+function sentenceText(v){const ch=(S.view.ch||[]).map(j=>SV(v).items[j]?.w).filter(Boolean);return ch.length?(String(v.items[0].w||'').trim()+' '+ch.map(lc).join(' ')).trim()+'.':''}
 function ftTitle(v){const w=v.items.map(x=>String(x.w||'').trim());if(!w[0]&&!w[1])return '';let s='First '+lc(w[0]||'…')+', then '+lc(w[1]||'…');if(v.opts.last&&w[2])s+=', then '+lc(w[2]);return s}
 function pic(it,bw=false){if(!it)return '<div class="pic nopic"></div>';
  if(it.photo&&PHOTO.has(it.photo))return `<img class="pic photo" src="${PHOTO.get(it.photo)}" alt="">`;
@@ -256,21 +291,40 @@ const TYPES={
  story:{name:'Picture story',sub:'A social story or social narrative: short pages that explain a situation.',icon:'1F4D6',add:'Add a page',orient:'portrait'},
  cards:{name:'Picture cards',sub:'Cards to cut out and laminate: for choices, requests or labels.',icon:'1F9E9',add:'Add a card',orient:'portrait'},
  steps:{name:'Steps strip',sub:'The steps of one task in order, like washing hands.',icon:'E0B2',add:'Add a step',orient:'landscape'},
+ board:{name:'Communication board',sub:'A grid of picture buttons to point at or tap. Each one says its word.',icon:'1F5E3',add:'Add a button',orient:'portrait',list:'Buttons'},
+ ifthen:{name:'If-then map',sub:'Two paths: what happens after a good choice, and after a not-so-good one.',icon:'1F6A6',orient:'landscape',fixed:true,min:5,max:5,list:'Boxes',labels:['When…','If I… (good choice)','…then','If I… (other choice)','…then']},
+ award:{name:'Award certificate',sub:'Celebrate a win: nickname, what it is for, date and who gives it.',icon:'1F3C6',orient:'landscape',fixed:true,min:4,max:4,list:'Details',labels:['Name (nickname)','What it is for','Date','Given by'],nopic:[0,2,3]},
+ feelings:{name:'Feelings chart',sub:'Faces with feeling words. The child taps "I feel…".',icon:'1F600',add:'Add a feeling',orient:'portrait',list:'Feelings'},
+ sentence:{name:'Sentence strip',sub:'A starter like "I want" plus picture cards to build a sentence and hear it.',icon:'1F449',add:'Add a card',orient:'landscape',keep:1,list:'Starter and cards'},
+ reward:{name:'Reward chart',sub:'A goal across the week: a star for each success, then the reward.',icon:'1F3C5',orient:'landscape',fixed:true,min:2,max:2,list:'Goal and reward',labels:['Goal','Reward']},
 };
+TYPES.firstthen.fixed=TYPES.token.fixed=true;TYPES.firstthen.min=3;TYPES.firstthen.max=3;TYPES.token.max=1;
+const SEED=['schedule','firstthen','token','story','cards','steps']; // examples added on the first visit
+const DAYS={week:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],school:['Mon','Tue','Wed','Thu','Fri']};
+const shownMarks=v=>(v.marks||[]).filter(m=>{const [d,s]=m.split('-').map(Number);return d<(DAYS[v.opts.days]||DAYS.week).length&&s<v.opts.per}); // stars outside the chosen days/stars stay stored, hidden
+const gridOf=v=>String(v.opts.grid||'3x4').split('x').map(Number);
 const T=(w,s)=>({w,s,photo:null,auto:true});
 const SAMPLES={
  schedule:{title:'Morning at home',items:[T('Toilet','1F6BD'),T('Wash hands','E0B2'),T('Eat breakfast','1F37D'),T('Brush teeth','1FAA5'),T('Shoes on','1F45F'),T('Bus','1F68C')],opts:{}},
  firstthen:{title:'First work, then tablet',items:[T('Table work','1F4DD'),T('Tablet','E1CC'),T('Snack','1F34E')],opts:{last:false}},
  token:{title:'I am working for',items:[T('Play outside','1F6DD')],opts:{count:5,token:'2B50'}},
  story:{title:'Waiting my turn',items:[T('Sometimes I play games with my friends.','1F9D1-200D-1F91D-200D-1F9D1'),T('In a game, we take turns.','1F3B2'),T("When it is a friend's turn, I wait.",'23F3'),T('While I wait, I can keep my hands still and watch the game.','1F590'),T('Waiting can feel hard. I can take a slow, deep breath.','1F9D8'),T('Then it is my turn! Taking turns helps everyone have fun.','1F600')],opts:{}},
- cards:{title:'Snack time cards',items:[T('Snack','1F34E'),T('Drink','1F964'),T('More','2795'),T('Help','E083'),T('Break','23F8'),T('All done','2611'),T('Yes','2705'),T('No','274C')],opts:{size:2,label:'below'}},
+ cards:{title:'Snack time cards',items:[T('Snack','1F34E'),T('Drink','1F964'),T('More','2795'),T('Help','1F64B'),T('Break','23F8'),T('All done','2611'),T('Yes','2705'),T('No','274C')],opts:{size:2,label:'below'}},
  steps:{title:'Washing hands',items:[T('Water on','1F4A7'),T('Soap','1F9FC'),T('Scrub','E0B2'),T('Rinse','1F4A7'),T('Dry','1F9FB')],opts:{}},
+ board:{title:'Talk board',items:[T('More','2795'),T('All done','2611'),T('Help','1F64B'),T('Break','23F8'),T('Yes','2705'),T('No','274C'),T('Eat','1F37D'),T('Drink','1F964'),T('Play','1F9F8'),T('Toilet','1F6BD'),T('Look','1F440'),T('Wait','23F3')],opts:{grid:'3x4'}},
+ ifthen:{title:'Work time',items:[T('Work time','1F4DD'),T('Finish my work','2611'),T('I get to pick a game','1F9F8'),T('Leave my seat','1FA91'),T('I go back and try again','23F3')],opts:{}},
+ award:{title:'Super helper award',items:[T('Sam',null),T('Helping clean up','1F9F9'),T('',null),T('Coach Jo',null)],opts:{}},
+ feelings:{title:'How do I feel?',items:[T('Happy','1F600'),T('Sad','1F622'),T('Angry','1F620'),T('Scared','1F628'),T('Worried','1F61F'),T('Tired','1F62B'),T('Calm','1F60C'),T('Excited','1F929'),T('Frustrated','1F624')],opts:{}},
+ sentence:{title:'I want',items:[T('I want','1F449'),T('Apple','1F34E'),T('Juice','1F9C3'),T('Ball','26BD'),T('Bubbles','1FAE7'),T('Tablet','E1CC'),T('Break','23F8')],opts:{slots:1}},
+ reward:{title:'My potty chart',items:[T('Use the potty','1F6BD'),T('Pick a prize','1F381')],opts:{days:'week',per:3,mark:'2B50'}},
 };
+const today=()=>new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+SAMPLES.award.items[2].w=today();
 const clone=o=>JSON.parse(JSON.stringify(o));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function make(type,blank){const s=clone(SAMPLES[type]);if(!blank)return {id:uid(),type,title:s.title,items:s.items,opts:s.opts,updated:Date.now()};
  // A blank start keeps the template's usual number of items, all empty; the example words show as grey hints.
- const v={id:uid(),type,title:type==='token'?s.title:'',items:s.items.map(()=>T('',null)),opts:s.opts,updated:Date.now()};if(type==='firstthen')v.autoTitle=true;return v}
+ const v={id:uid(),type,title:type==='token'?s.title:'',items:s.items.map(()=>T('',null)),opts:s.opts,updated:Date.now()};if(AUTO.includes(type))v.autoTitle=true;if(type==='award')v.items[2].w=today();if(type==='reward')v.marks=[];return v}
 
 // ---------- Storage: IndexedDB in this browser only ----------
 const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('aba-visuals',1);
@@ -284,7 +338,7 @@ let canSave=true,warned=false;
 function storageFail(e){if(!warned){warned=true;toast(e&&e.name==='QuotaExceededError'?'Could not save: this device is out of space for this app.':'This browser is not letting the app save (private window?). Changes last until you close it.',6000)}}
 const pending=new Set();let saveT;
 function changed(){SET.changedAt=Date.now();saveSettings()}
-function queueSave(v){v.updated=Date.now();delete v.sample;delete v.draft;pending.add(v.id);clearTimeout(saveT);saveT=setTimeout(flush,300);mark('Saving…')}
+function queueSave(v){v.updated=Date.now();if(S.view){S.view.ch=[];delete S.view.sel}delete v.sample;delete v.draft;pending.add(v.id);clearTimeout(saveT);saveT=setTimeout(flush,300);mark('Saving…')}
 async function flush(){const ids=[...pending];pending.clear();if(!canSave)return;
  try{const list=ids.map(id=>DB.visuals.find(x=>x.id===id)).filter(Boolean);if(list.length){await idb.putMany('visuals',list);changed()}mark('Saved on this device ✓');autoBackup()}catch(e){storageFail(e);mark('Not saved')}}
 function mark(t){const s=document.getElementById('svd');if(s)s.textContent=t}
@@ -301,12 +355,16 @@ function readVoices(){if(!('speechSynthesis' in window))return;const en=speechSy
 function loadVoices(){readVoices();if(S.screen==='about'&&!document.activeElement?.matches('select'))render()}
 function pickVoice(){if(!voices.length)readVoices();if(!voices.length)return null;return voices.find(v=>v.voiceURI===SET.voice)||voices.find(v=>v.default)||voices[0]}
 const NOVOICE='No voice on this device yet. Read aloud only uses voices built into the device, so nothing is sent online. See About to add one.';
-function say(text){text=String(text||'').trim();if(!text)return;if(!('speechSynthesis' in window)){toast('Read aloud is not available in this browser.');return}
+function say(text){text=String(text||'').trim().replace(/([.!?…])\s*\./g,'$1');if(!text)return;if(!('speechSynthesis' in window)){toast('Read aloud is not available in this browser.');return}
  speechSynthesis.cancel();const v=pickVoice();if(!v||v.localService!==true){toast(NOVOICE,5000);return}
  const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=SET.rate||0.9;curU=u;u.onend=u.onerror=()=>{if(curU===u){curU=null;reading(false)}};reading(true);speechSynthesis.speak(u)}
 let curU=null;
 function reading(on){document.querySelectorAll('[data-act=readall]').forEach(b=>{b.textContent=on?'■ Reading…':'🔊 Read';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
 function readAll(v){v=SV(v);const it=v.items;
+ if(v.type==='ifthen'){const tw=k=>String(it[k].w||'').trim(),path=(a,b)=>tw(a)&&tw(b)?`If I ${lc(tw(a))}, then ${lc(tw(b))}.`:tw(a)?`If I ${lc(tw(a))}.`:'';say([tw(0)&&`${tw(0)}.`,path(1,2),path(3,4)].filter(Boolean).join(' '));return}
+ if(v.type==='award'){say([v.title&&v.title+'.',it[0].w&&`Well done, ${it[0].w}!`,forTxt(it[1].w)&&`For ${lc(forTxt(it[1].w))}.`,it[3].w&&`From ${it[3].w}.`].filter(Boolean).join(' '));return}
+ if(v.type==='sentence'){say(sentenceText(v)||it.map(x=>x.w).filter(Boolean).join('. '));return}
+ if(v.type==='reward'){const n=shownMarks(v).length;say([v.title&&v.title+'.',it[0].w&&`Goal: ${it[0].w}.`,it[1].w&&`Reward: ${it[1].w}.`,`${n} star${n===1?'':'s'} so far.`].filter(Boolean).join(' '));return}
  if(v.type==='firstthen'){say(`First, ${it[0]?.w||''}. Then, ${it[1]?.w||''}.`+(v.opts.last?` Last, ${it[2]?.w||''}.`:''));return}
  if(v.type==='token'){say(`${v.title}: ${it[0].w}.`);return}
  if(v.type==='steps'){say((v.title?v.title+'. ':'')+it.map((x,i)=>`Step ${i+1}, ${x.w}.`).join(' '));return}
@@ -324,7 +382,7 @@ function go(screen,id){if(screen==='home'||screen==='pick'||screen==='about'){DB
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
 function render(){if(S.screen!=='home'&&S.screen!=='pick'&&S.screen!=='about'&&!cur())S.screen='home';
  const f={home,pick,edit,print:printScreen,about}[S.screen];app.innerHTML=f();if(S.screen==='print')scalePages();if(S.screen==='edit')refreshPv();if(S.screen==='about')backupSize().then(({n,k})=>{const e=document.getElementById('bsize');if(e)e.textContent=`A backup now is about ${mb(n)}${k?` with ${k} photo${k===1?'':'s'}`:''}.`})}
-function listName(v){return v.type==='token'?(v.title+' '+(v.items[0].w||'')).trim():(v.title||(v.type==='firstthen'?ftTitle(v):'')||'Untitled '+TYPES[v.type].name.toLowerCase())}
+function listName(v){if(v.type==='token')return (v.title+' '+(v.items[0].w||'')).trim();if(v.type==='award')return (v.title||'Award')+(v.items[0].w?': '+v.items[0].w:'');return v.title||autoT(v)||'Untitled '+TYPES[v.type].name.toLowerCase()}
 
 function home(){const list=[...DB.visuals].sort((a,b)=>b.updated-a.updated);
  return `<div class="bar"><h1>Visuals maker<small>Make visuals fast. Saved on this device.</small></h1><button data-act="about">About</button></div>
@@ -342,29 +400,32 @@ function home(){const list=[...DB.visuals].sort((a,b)=>b.updated-a.updated);
 function pick(){return `<div class="bar"><button data-act="home">‹ Back</button><h1>Pick a template</h1></div>
  <h2>Each one starts blank, with grey hints. You can fill in the example.</h2><div class="tgrid">${Object.entries(TYPES).map(([k,t])=>`<button class="tcard" data-act="create" data-type="${k}">${symImg(t.icon,'ti')}<b>${t.name}</b><span>${t.sub}</span></button>`).join('')}</div><div style="height:20px"></div>`}
 
-function itemRow(v,it,i){const t=v.type;let lab='';const ex=SAMPLES[t].items[i]?.w;
- if(t==='firstthen')lab=['First','Then','Last'][i];else if(t==='token')lab='Working for';else if(t==='story')lab='Page '+(i+1);else if(t==='steps'||t==='schedule')lab=(t==='steps'?'Step ':'')+(i+1);
- const fixed=t==='firstthen'||t==='token';
+function itemRow(v,it,i){const t=v.type,TT=TYPES[t];let lab='';const ex=SAMPLES[t].items[i]?.w;
+ if(t==='firstthen')lab=['First','Then','Last'][i];else if(t==='token')lab='Working for';else if(t==='story')lab='Page '+(i+1);else if(t==='steps'||t==='schedule')lab=(t==='steps'?'Step ':'')+(i+1);else if(TT.labels)lab=TT.labels[i];else if(t==='sentence')lab=i===0?'Starter':'Card '+i;else if(t==='board')lab='Button '+(i+1);
+ const fixed=TT.fixed||i<(TT.keep||0),k0=TT.keep||0,nopic=(TT.nopic||[]).includes(i);
  const input=t==='story'?`<textarea data-in="w" data-i="${i}" rows="2" placeholder="${ex?esc('e.g. '+ex):'One or two short sentences'}" aria-label="Page ${i+1} words">${esc(it.w)}</textarea>`:`<input data-in="w" data-i="${i}" value="${esc(it.w)}" placeholder="${ex?esc('e.g. '+ex):'Type a word'}" autocomplete="off" aria-label="${esc(lab||'Card '+(i+1))} words">`;
- return `<div class="item"><button class="pbtn" data-act="pickpic" data-i="${i}" aria-label="Change picture" id="pb${i}">${epic(it)}</button><div class="mid">${lab?`<span class="lab">${lab}</span>`:''}${input}</div>${fixed?'':`<div class="mv"><button data-act="up" data-i="${i}" aria-label="Move up" ${i===0?'disabled':''}>↑ Up</button><button data-act="down" data-i="${i}" aria-label="Move down" ${i===v.items.length-1?'disabled':''}>↓ Down</button><button class="del" data-act="del" data-i="${i}" aria-label="Remove ${noun(v)} ${i+1}" ${v.items.length<2?'disabled':''}>✕ Remove</button></div>`}</div>`}
+ return `<div class="item">${nopic?'':`<button class="pbtn" data-act="pickpic" data-i="${i}" aria-label="Change picture" id="pb${i}">${epic(it)}</button>`}<div class="mid">${lab?`<span class="lab">${lab}</span>`:''}${input}</div>${fixed?'':`<div class="mv"><button data-act="up" data-i="${i}" aria-label="Move up" ${i<=k0?'disabled':''}>↑ Up</button><button data-act="down" data-i="${i}" aria-label="Move down" ${i===v.items.length-1?'disabled':''}>↓ Down</button><button class="del" data-act="del" data-i="${i}" aria-label="Remove ${esc(lab||noun(v)+' '+(i+1))}" ${v.items.length<k0+2?'disabled':''}>✕ Remove</button></div>`}</div>`}
 
 function edit(){const v=cur(),t=TYPES[v.type];
  const items=v.type==='firstthen'?v.items.slice(0,v.opts.last?3:2):v.items;
  let opts='';
  if(v.type==='firstthen')opts=`<div class="field"><span class="flabel">Boxes</span><div class="seg"><button class="${!v.opts.last?'on':''}" data-act="opt" data-k="last" data-v="0">First, then</button><button class="${v.opts.last?'on':''}" data-act="opt" data-k="last" data-v="1">First, then, last</button></div></div>`;
  if(v.type==='token')opts=`<div class="field"><span class="flabel">Number of tokens</span><div class="seg">${CONFIG.tokenCounts.map(n=>`<button class="${v.opts.count===n?'on':''}" data-act="opt" data-k="count" data-v="${n}">${n}</button>`).join('')}</div></div><div class="field"><span class="flabel">Token picture</span><div class="seg">${CONFIG.tokenPictures.map(h=>`<button class="tk ${v.opts.token===h?'on':''}" data-act="opt" data-k="token" data-v="${h}" aria-label="${esc(PIC[h]?.label)}">${symImg(h)}</button>`).join('')}</div></div>`;
+ if(v.type==='board')opts=`<div class="field"><span class="flabel">Board size (across × down)</span><div class="seg">${CONFIG.boardGrids.map(g=>`<button class="${v.opts.grid===g?'on':''}" data-act="opt" data-k="grid" data-v="${g}">${g.replace('x',' × ')}</button>`).join('')}</div>${v.items.filter(full).length>gridOf(v)[0]*gridOf(v)[1]?`<p class="small" style="margin-top:6px">This board shows the first ${gridOf(v)[0]*gridOf(v)[1]} buttons. Pick a bigger size to show them all.</p>`:''}</div>`;
+ if(v.type==='sentence')opts=`<div class="field"><span class="flabel">How many cards fit in the strip</span><div class="seg">${[1,2,3].map(n=>`<button class="${v.opts.slots===n?'on':''}" data-act="opt" data-k="slots" data-v="${n}">${n}</button>`).join('')}</div></div>`;
+ if(v.type==='reward')opts=`<div class="field"><span class="flabel">Days</span><div class="seg"><button class="${v.opts.days==='week'?'on':''}" data-act="opt" data-k="days" data-v="week">Mon–Sun</button><button class="${v.opts.days==='school'?'on':''}" data-act="opt" data-k="days" data-v="school">Mon–Fri</button></div></div><div class="field"><span class="flabel">Stars per day</span><div class="seg">${CONFIG.rewardSpaces.map(n=>`<button class="${v.opts.per===n?'on':''}" data-act="opt" data-k="per" data-v="${n}">${n}</button>`).join('')}</div></div><div class="field"><span class="flabel">Star picture</span><div class="seg">${CONFIG.tokenPictures.map(h=>`<button class="tk ${v.opts.mark===h?'on':''}" data-act="opt" data-k="mark" data-v="${h}" aria-label="${esc(PIC[h]?.label)}">${symImg(h)}</button>`).join('')}</div></div>`;
  if(v.type==='cards')opts=`<div class="field"><span class="flabel">Card size (printed)</span><div class="seg">${CONFIG.cardSizes.map(n=>`<button class="${v.opts.size===n?'on':''}" data-act="opt" data-k="size" data-v="${n}">${n} in</button>`).join('')}</div></div><div class="field"><span class="flabel">Word on card</span><div class="seg">${[['below','Below'],['above','Above'],['none','No word']].map(([n,l])=>`<button class="${v.opts.label===n?'on':''}" data-act="opt" data-k="label" data-v="${n}">${l}</button>`).join('')}</div></div>`;
  const nn=noun(v),paste=t.add&&S.paste?`<div class="field"><label for="bulk">One ${nn} per line. Pictures are found for each one.</label><textarea id="bulk" rows="5" placeholder="${esc(SAMPLES[v.type].items.slice(0,3).map(x=>x.w).join('\n'))}"></textarea><div class="seg" style="margin-top:8px"><button class="on" data-act="bulk" data-mode="use">Use these</button><button data-act="bulk" data-mode="add">Add to the list</button><button data-act="pastebox">Cancel</button></div><p class="small" style="margin-top:6px">“Use these” replaces empty and example ${nn}s. “Add to the list” keeps them and adds at the end.</p></div>`:'';
  return `<div class="bar"><button data-act="home">‹ Done</button><h1>${t.name}<small id="svd">${v.draft?'Saves when you start typing':'Saved on this device'}</small></h1><button data-act="readall">🔊 Read</button></div>
  <div class="ewrap"><div>
- <div class="field"><label for="ttl">${v.type==='token'?'Heading':'Title'}</label><input id="ttl" data-in="title" value="${esc(v.title)}" placeholder="${v.type==='firstthen'?'Fills in from the words':esc('e.g. '+SAMPLES[v.type].title)}"></div>
+ <div class="field"><label for="ttl">${v.type==='token'?'Heading':'Title'}</label><input id="ttl" data-in="title" value="${esc(v.title)}" placeholder="${AUTO.includes(v.type)?'Fills in from the words':esc('e.g. '+SAMPLES[v.type].title)}"></div>
  ${S.fresh===v.id?`<div class="tip blue" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:180px">Blank to start: the grey words are only hints.</span><button data-act="example">Fill in the example</button></div>`:''}
  ${opts}
- <div class="lh"><h2>${v.type==='story'?'Pages':v.type==='cards'?'Cards':v.type==='firstthen'||v.type==='token'?'Pictures':'Steps'}</h2>${t.add?`<button data-act="pastebox" aria-expanded="${!!S.paste}">📋 Paste a list</button>`:''}</div>
+ <div class="lh"><h2>${t.list||(v.type==='story'?'Pages':v.type==='cards'?'Cards':v.type==='firstthen'||v.type==='token'?'Pictures':'Steps')}</h2>${t.add?`<button data-act="pastebox" aria-expanded="${!!S.paste}">📋 Paste a list</button>`:''}</div>
  ${paste}
  <div id="items">${items.map((it,i)=>itemRow(v,it,i)).join('')}</div>
  ${t.add?`<button class="wide" data-act="add">+ ${t.add}</button>`:''}
- <details class="field"><summary style="color:var(--mute)">More</summary><div class="seg" style="margin-top:8px"><button data-act="dup">Make a copy</button><button data-act="clear">Clear words and pictures</button><button data-act="delv" class="danger">Delete</button></div></details>
+ <details class="field"><summary class="more">More: copy, clear, delete</summary><div class="seg" style="margin-top:8px"><button data-act="dup">Make a copy</button><button data-act="clear">Clear words and pictures</button><button data-act="delv" class="danger">Delete</button></div></details>
  <div class="dock"><button data-act="show">▶ Show</button><button data-act="print" class="primary">🖨 Print preview</button></div>
  </div><div class="pv"><div class="pvh"><span style="flex:1">Phone / tablet view (try tapping)</span><button data-act="show">Full screen</button></div><div id="pvb"></div></div></div>`}
 function refreshPv(){const b=document.getElementById('pvb');if(b&&isWide())b.innerHTML=viewHtml(cur())}
@@ -383,6 +444,18 @@ function viewHtml(v){v=SV(v);const V=S.view,it=v.items;let h='';
   h+=`<div class="pager"><button data-act="pg" data-d="-1" ${p===0?'disabled':''}>‹ Back</button><button data-act="sayp" aria-label="Read this page">🔊</button><button data-act="pg" data-d="1" ${p>=it.length?'disabled':''} class="primary">Next ›</button></div><div class="pager"><span>${p===0?'Cover':'Page '+p+' of '+it.length}</span></div></div>`}
  if(v.type==='cards')h=`<div class="vt">${esc(v.title)}</div><p style="text-align:center;color:#555;margin:-6px 0 10px">Tap a card to hear it.</p><div class="vcards">${it.map((x,i)=>`<button class="vcard" data-act="sayi" data-i="${i}">${wp(x,v.opts.label!=='none')}</button>`).join('')}</div>`;
  if(v.type==='steps')h=`<div class="vt">${esc(v.title)}</div><p class="vhint">Tap a step when it is done.</p><div class="vcards">${it.map((x,i)=>`<button class="vcard ${V.done.includes(i)?'done':''}" data-act="vdone" data-i="${i}"><span class="num">${i+1}</span>${wp(x,1)}</button>`).join('')}</div>`;
+ if(v.type==='board'){const [c,r]=gridOf(v);h=`<div class="vt">${esc(v.title)}</div><div class="vboard" style="--c:${c};grid-template-columns:repeat(${c},minmax(0,1fr));max-width:calc((100vh - 150px) * ${(c/r/1.25).toFixed(3)});margin:0 auto">${it.slice(0,c*r).map((x,i)=>`<button class="vcard ${V.sel===i?'sel':''}" data-act="bsay" data-i="${i}">${wp(x,1)}</button>`).join('')}</div>`}
+ if(v.type==='ifthen'){const bx=(i,cls,lab)=>`<button class="ifb ${cls}" data-act="ifsay" data-i="${i}"><span class="iflab">${lab}</span>${wp(it[i],1)}</button>`;
+  h=`<div class="vt">${esc(v.title)}</div><div class="vif">${full(it[0])?`${bx(0,'st','When')}<div class="arr" aria-hidden="true">↓</div>`:''}<div class="ifcols"><div class="ifcol">${bx(1,'good','If I…')}<div class="arr" aria-hidden="true">↓</div>${bx(2,'good','…then')}</div><div class="ifcol">${bx(3,'other','If I…')}<div class="arr" aria-hidden="true">↓</div>${bx(4,'other','…then')}</div></div></div>`}
+ if(v.type==='award'){const f=forTxt(it[1].w);h=`<div class="vaward"><div class="aw-t">${esc(v.title||'Award')}</div>${hasPic(it[1])?`<div class="pw">${pic(it[1])}</div>`:''}${it[0].w?`<div class="aw-s">Well done,</div><div class="aw-n">${esc(it[0].w)}!</div>`:''}${f?`<div class="aw-f">for ${esc(lc(f))}</div>`:''}<div class="aw-d">${esc(it[2].w)}${it[3].w?` · from ${esc(it[3].w)}`:''}</div></div>`}
+ if(v.type==='feelings'){const s=it[V.sel];h=`<div class="vt">${esc(v.title)}</div><p class="vhint" style="font-size:20px">${s?`I feel <b>${esc(lc(s.w))}</b>.`:'Tap how you feel.'}</p><div class="vcards vfeel${it.length<=6?' few':''}">${it.map((x,i)=>`<button class="vcard ${V.sel===i?'sel':''}" data-act="feel" data-i="${i}">${wp(x,1)}</button>`).join('')}</div>`}
+ if(v.type==='sentence'){const n=v.opts.slots,st=it[0],ch=V.ch||[];
+  h=`<div class="vt">${esc(v.title)}</div><div class="vstrip"><button class="vsb st" data-act="sread">${hasPic(st)?`<div class="pw">${pic(st)}</div>`:''}<span>${esc(st.w)}</span></button>${Array.from({length:n},(_,k)=>{const x=ch[k]!=null?it[ch[k]]:null;return x?`<button class="vsb" data-act="sunput" data-i="${k}" aria-label="Take ${esc(x.w)} off">${wp(x,1)}</button>`:`<div class="vsb slot" aria-label="Empty slot"></div>`}).join('')}<button class="vsb rd" data-act="sread" aria-label="Read the sentence">🔊</button></div>
+  <p class="vhint">${ch.length>=n?'Tap 🔊 to hear it again. Tap a card in the strip to take it off.':'Tap a card to put it in the strip.'}</p><div class="vcards vfeel">${it.slice(1).map((x,i)=>`<button class="vcard ${ch.includes(i+1)?'used':''}" data-act="sput" data-i="${i+1}">${wp(x,1)}</button>`).join('')}</div>`}
+ if(v.type==='reward'){const days=DAYS[v.opts.days]||DAYS.week,per=v.opts.per,m=new Set(shownMarks(v)),g=it[0],r=it[1];
+  h=`<div class="vt">${esc(v.title)}</div><div class="vrw"><div class="rwb">${hasPic(g)?`<div class="pw">${pic(g)}</div>`:''}<div><span>Goal</span><b>${esc(g.w)}</b></div></div><div class="rwb">${hasPic(r)?`<div class="pw">${pic(r)}</div>`:''}<div><span>Reward</span><b>${esc(r.w)}</b></div></div></div>
+  <table class="vtab">${days.map((dn,di)=>`<tr><th>${dn}</th>${Array.from({length:per},(_,k)=>{const key=di+'-'+k,on=m.has(key);return `<td><button class="tok ${on?'on':''}" data-act="mark" data-k="${key}" aria-label="${dn} ${k+1}${on?', star':''}">${on?symImg(v.opts.mark):''}</button></td>`}).join('')}</tr>`).join('')}</table>
+  <p class="vhint" style="margin-top:10px">${m.size} star${m.size===1?'':'s'} so far. Tap a circle to give a star; tap again to take it off.</p><div style="text-align:center"><button data-act="newweek">Start a new week</button></div>`}
  if(!it.some(x=>x.w||x.s||x.photo))h+='<p class="empty">Add some words or pictures first.</p>';
  return `<div class="view">${h}</div>`}
 let wake=null;
@@ -403,7 +476,7 @@ function cardsPages(items,size,label,d,title,bw){const cw=size*IN,innerW=d.w-24,
   const cells=chunk.map(x=>{const w=label==='none'?'':`<div class="cw" style="font-size:${fs}pt">${esc(x.w)}</div>`;return `<div class="card">${label==='above'?w:''}<div class="ci">${pic(x,bw)}</div>${label==='below'?w:''}</div>`}).join('');
   out.push(pg(d,`${title&&s===0?`<div class="ptitle" style="font-size:14pt">${esc(title)}</div>`:''}<div style="position:relative;align-self:center"><span class="sc" style="top:-5mm;left:-5mm">✂</span><div class="cgrid" style="grid-template-columns:repeat(${Math.min(cols,chunk.length)},${size}in);grid-auto-rows:${size}in">${cells}</div></div>`))}
  return out}
-function pagesFor(v){v=SV(v);const d=dims(v.type),out=[],it=v.items,bw=S.ink==='outline';
+function pagesFor(v){v=SV(v);const d=v.type==='board'?boardDims(v):dims(v.type),out=[],it=v.items,bw=S.ink==='outline';
  if(v.type==='schedule'){const n=it.length,two=n>7,per=Math.ceil(n/(two?2:1));const avail=d.h-24-(v.title.length>28?40:24)-8;const rh=Math.max(10,Math.min(40,avail/per-3));const ps=Math.min(rh-6,two?24:34);
   const col=arr=>`<div style="display:flex;flex-direction:column;gap:3mm;flex:1">${arr.map(x=>`<div class="pbox" style="height:${rh}mm"><div class="pimg" style="width:${ps}mm;height:${ps}mm">${pic(x,bw)}</div><div style="flex:1;font-size:${Math.min(two?18:24,rh*0.6).toFixed(0)}pt;font-weight:700;line-height:1.1;overflow-wrap:break-word">${esc(x.w)}</div><div class="vel" style="width:${Math.min(9,rh-4)}mm;height:${Math.min(9,rh-4)}mm"></div></div>`).join('')}</div>`;
   out.push(pg(d,`<div style="position:relative;padding:5mm;${two?'':'width:120mm;'}align-self:center" class="cutl"><span class="sc" style="top:-3mm;left:-3mm">✂</span><div class="ptitle">${esc(v.title)}</div><div style="display:flex;gap:6mm">${col(it.slice(0,per))}${two?col(it.slice(per)):''}</div></div>`));
@@ -423,13 +496,41 @@ function pagesFor(v){v=SV(v);const d=dims(v.type),out=[],it=v.items,bw=S.ink==='
  if(v.type==='steps'){const n=it.length,rows=n>6?2:1,per=Math.ceil(n/rows);const bwid=Math.min(62,(d.w-24-10-(per-1)*3)/per);const ps=bwid-12;
   const row=(arr,off)=>`<div style="display:flex;gap:3mm;justify-content:center">${arr.map((x,k)=>`<div style="width:${bwid}mm;border:.6mm solid #2b2f3a;border-radius:3mm;padding:3mm;display:flex;flex-direction:column;align-items:center;gap:2mm;position:relative"><div style="position:absolute;top:2mm;left:2mm;width:8mm;height:8mm;border-radius:50%;background:#2b2f3a;color:#fff;display:grid;place-items:center;font-size:12pt;font-weight:700">${off+k+1}</div><div style="width:${ps}mm;height:${ps}mm">${pic(x,bw)}</div><div style="font-size:${Math.min(20,bwid/3).toFixed(0)}pt;font-weight:700;text-align:center;overflow-wrap:break-word">${esc(x.w)}</div></div>`).join('')}</div>`;
   out.push(pg(d,`<div class="cutl" style="position:relative;padding:5mm;align-self:center;margin-top:auto;margin-bottom:auto"><span class="sc" style="top:-3mm;left:-3mm">✂</span><div class="ptitle">${esc(v.title)}</div><div style="display:flex;flex-direction:column;gap:4mm">${row(it.slice(0,per),0)}${rows>1?row(it.slice(per),per):''}</div></div>`))}
+ if(v.type==='board'){const [c,r]=gridOf(v),cells=it.slice(0,c*r),gap=3,tH=v.title?13:0;
+  const cw=(d.w-24-(c-1)*gap)/c,ch=Math.min(cw*1.15,(d.h-24-6-tH-(r-1)*gap)/r),fs=Math.max(9,Math.min(22,Math.min(cw,ch)*0.3)),ps=Math.max(8,Math.min(cw-5,ch-5-fs*0.8));
+  out.push(pg(d,`${v.title?`<div class="ptitle" style="font-size:16pt;margin-bottom:3mm">${esc(v.title)}</div>`:''}<div style="display:grid;grid-template-columns:repeat(${c},${cw}mm);grid-auto-rows:${ch}mm;gap:${gap}mm;align-self:center">${cells.map(x=>`<div style="border:.6mm solid #2b2f3a;border-radius:3mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;padding:1.5mm;overflow:hidden">${hasPic(x)?`<div style="width:${ps}mm;height:${ps}mm">${pic(x,bw)}</div>`:''}<div style="font-size:${(hasPic(x)?fs:fs*1.4).toFixed(1)}pt;font-weight:700;text-align:center;line-height:1.05;overflow-wrap:break-word">${esc(x.w)}</div></div>`).join('')}</div>`))}
+ if(v.type==='ifthen'){const G='#1f7a45',O='#b35c0f',K='#2b2f3a',st=full(it[0]),bh=st?50:64;
+  const box=(x,lab,col,h)=>`<div style="border:.9mm solid ${col};border-radius:4mm;padding:2.5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5mm;height:${h}mm;box-sizing:border-box;width:100%"><div style="font-size:13pt;font-weight:700;color:${col}">${lab}</div>${hasPic(x)?`<div style="width:${h-24}mm;height:${h-24}mm">${pic(x,bw)}</div>`:''}<div style="font-size:${hasPic(x)?15:24}pt;font-weight:700;text-align:center;line-height:1.1;overflow-wrap:break-word">${esc(x.w)}</div></div>`;
+  const arrow='<div style="font-size:20pt;font-weight:900;line-height:1;text-align:center">↓</div>';
+  out.push(pg(d,`<div class="ptitle" style="margin-bottom:2mm">${esc(v.title)}</div>${st?`<div style="width:90mm;align-self:center">${box(it[0],'When…',K,44)}</div>${arrow}`:''}<div style="display:grid;grid-template-columns:1fr 1fr;gap:10mm">${[[1,2,G],[3,4,O]].map(([a,b2,col])=>`<div style="display:flex;flex-direction:column;align-items:center;gap:1mm">${box(it[a],'If I…',col,bh)}${arrow}${box(it[b2],'…then',col,bh)}</div>`).join('')}</div>`))}
+ if(v.type==='award'){const f=forTxt(it[1].w),star=symImg('2B50','pic',bw),cs='position:absolute;width:14mm;height:14mm';
+  out.push(pg(d,`<div style="position:relative;flex:1;border:2.2mm double #2b2f3a;border-radius:6mm;padding:10mm 16mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3mm;text-align:center">
+  <div style="${cs};top:4mm;left:4mm">${star}</div><div style="${cs};top:4mm;right:4mm">${star}</div><div style="${cs};bottom:4mm;left:4mm">${star}</div><div style="${cs};bottom:4mm;right:4mm">${star}</div>
+  <div style="font-size:${fz(34,v.title,40)}pt;font-weight:700;line-height:1.1;overflow-wrap:break-word">${esc(v.title||'Award')}</div>
+  <div style="font-size:15pt;color:#444">This award goes to</div>
+  <div style="font-size:${fz(40,it[0].w,20)}pt;font-weight:700;border-bottom:.5mm solid #2b2f3a;min-width:120mm;padding:0 6mm;overflow-wrap:break-word">${esc(it[0].w)||'&nbsp;'}</div>
+  ${f?`<div style="font-size:${fz(20,f,110)}pt;overflow-wrap:break-word;max-width:200mm">for ${esc(lc(f))}</div>`:''}
+  ${hasPic(it[1])?`<div style="width:42mm;height:42mm">${pic(it[1],bw)}</div>`:''}
+  <div style="display:flex;gap:24mm;margin-top:4mm;font-size:13pt"><div style="min-width:70mm"><div style="border-bottom:.4mm solid #2b2f3a;min-height:8mm;font-size:15pt">${esc(it[2].w)}</div><div style="color:#555;margin-top:1mm">Date</div></div><div style="min-width:70mm"><div style="border-bottom:.4mm solid #2b2f3a;min-height:8mm;font-size:15pt">${esc(it[3].w)}</div><div style="color:#555;margin-top:1mm">Given by</div></div></div></div>`))}
+ if(v.type==='feelings')for(let s=0;s<it.length;s+=20){const part=it.slice(s,s+20),n=part.length,cols=it.length<=4?2:it.length<=9?3:4,rows=Math.ceil(Math.min(it.length,20)/cols),gap=4;const cw=(d.w-24-(cols-1)*gap)/cols,ch=Math.min(cw+12,(d.h-24-6-16-(rows-1)*gap)/rows),ps=Math.max(10,Math.min(cw-8,ch-16));
+  out.push(pg(d,`<div class="ptitle">${esc(v.title)}</div><div style="display:grid;grid-template-columns:repeat(${cols},${cw}mm);grid-auto-rows:${ch}mm;gap:${gap}mm;align-self:center">${part.map(x=>`<div style="border:.6mm solid #2b2f3a;border-radius:4mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5mm;padding:2mm">${hasPic(x)?`<div style="width:${ps}mm;height:${ps}mm">${pic(x,bw)}</div>`:''}<div style="font-size:${hasPic(x)?16:26}pt;font-weight:700;text-align:center;overflow-wrap:break-word">${esc(x.w)}</div></div>`).join('')}</div>`))}
+ if(v.type==='sentence'){const n=v.opts.slots,st=it[0],bw2=Math.min(62,(d.w-24-14-n*4)/(n+1.3)),sh=bw2;
+  const strip=`<div class="cutl" style="position:relative;display:flex;gap:4mm;align-items:stretch;padding:5mm;align-self:center"><span class="sc" style="top:-3mm;left:-3mm">✂</span><div style="width:${bw2*1.3}mm;height:${sh}mm;border:.7mm solid #2b2f3a;border-radius:3mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2mm;padding:2mm">${hasPic(st)?`<div style="width:${sh*0.5}mm;height:${sh*0.5}mm">${pic(st,bw)}</div>`:''}<div style="font-size:${hasPic(st)?20:28}pt;font-weight:700;text-align:center">${esc(st.w)}</div></div>${Array.from({length:n},()=>`<div style="width:${bw2}mm;height:${sh}mm;border:.6mm dashed #888;border-radius:3mm;display:grid;place-items:center"><div class="vel" style="margin:0"></div></div>`).join('')}</div>`;
+  out.push(pg(d,`<div class="ptitle">${esc(v.title)}</div><div style="display:flex;flex-direction:column;gap:8mm;flex:1;justify-content:center">${strip}${strip}</div><div style="font-size:9pt;color:#666;text-align:center">Laminate, add a hook-and-loop dot to each empty slot. The cards are on the next page.</div>`));
+  if(it.length>1)out.push(...cardsPages(it.slice(1),Math.min(2,bw2/IN),'below',dims('cards'),'Cards for: '+st.w,bw))}
+ if(v.type==='reward'){const days=DAYS[v.opts.days]||DAYS.week,per=v.opts.per,g=it[0],r=it[1],dw=30,hh=44;const rh=Math.min(24,(d.h-24-6-hh-12-6)/days.length),cs=Math.min(rh-3,(d.w-24-dw-6-per*3)/per,22);
+  const hb=(x,lab)=>`<div style="flex:1;display:flex;align-items:center;gap:4mm;border:.7mm solid #2b2f3a;border-radius:4mm;padding:3mm 5mm;height:${hh-6}mm">${hasPic(x)?`<div style="width:${hh-14}mm;height:${hh-14}mm;flex:none">${pic(x,bw)}</div>`:''}<div><div style="font-size:12pt;color:#555">${lab}</div><div style="font-size:${fz(22,x.w,40)}pt;font-weight:700;overflow-wrap:break-word;line-height:1.1">${esc(x.w)}</div></div></div>`;
+  out.push(pg(d,`<div class="ptitle" style="margin-bottom:3mm;font-size:${fz(22,v.title,45)}pt">${esc(v.title)}</div><div style="display:flex;gap:6mm;margin-bottom:5mm">${hb(g,'Goal')}${hb(r,'Reward')}</div>
+  <div style="display:flex;flex-direction:column;gap:1mm">${days.map(dn=>`<div style="display:flex;align-items:center;gap:3mm;height:${rh}mm;border-bottom:.3mm solid #ccc"><div style="width:${dw}mm;font-size:${Math.min(18,rh*0.8).toFixed(0)}pt;font-weight:700">${dn}</div>${Array.from({length:per},()=>`<div style="width:${cs}mm;height:${cs}mm;border-radius:50%;border:.5mm dashed #888;flex:none"></div>`).join('')}</div>`).join('')}</div>`))}
  return {d,pages:out}}
+const fz=(pt,s,room)=>(pt*Math.min(1,Math.sqrt(room/Math.max(1,String(s||'').length)))).toFixed(1); // shrink long text to fit
+function boardDims(v){const [c,r]=gridOf(v),p=PAPER[SET.paper]||PAPER.letter,land=c>r;return land?{w:p.h,h:p.w,land}:{w:p.w,h:p.h,land}}
 
-function printScreen(){const v=cur();const {d,pages}=pagesFor(v);const looseOk=v.type==='schedule'||v.type==='firstthen';
+function printScreen(){const v=cur();const {d,pages}=pagesFor(v);const looseOk=v.type==='schedule'||v.type==='firstthen',cutOk=!['board','ifthen','award','feelings','reward'].includes(v.type);
  return `<div class="bar"><button data-act="back">‹ Back</button><h1>Print preview<small>${esc(v.title||TYPES[v.type].name)} · ${pages.length} page${pages.length>1?'s':''} · ${d.land?'landscape':'portrait'}</small></h1></div>
  <div class="print-wrap"><div>
  <div class="field"><span class="flabel">Paper</span><div class="seg"><button class="${SET.paper==='letter'?'on':''}" data-act="paper" data-v="letter">US Letter</button><button class="${SET.paper==='a4'?'on':''}" data-act="paper" data-v="a4">A4</button></div></div>
- <div class="field"><span class="flabel">Options</span><div class="seg"><button class="sw ${S.cut?'on':''}" role="switch" aria-checked="${S.cut}" data-act="tg" data-k="cut"><i></i>Cut lines: ${S.cut?'On':'Off'}</button>${looseOk?`<button class="sw ${S.loose?'on':''}" role="switch" aria-checked="${S.loose}" data-act="tg" data-k="loose"><i></i>Loose cards: ${S.loose?'On':'Off'}</button>`:''}</div></div>
+ ${cutOk?`<div class="field"><span class="flabel">Options</span><div class="seg"><button class="sw ${S.cut?'on':''}" role="switch" aria-checked="${S.cut}" data-act="tg" data-k="cut"><i></i>Cut lines: ${S.cut?'On':'Off'}</button>${looseOk?`<button class="sw ${S.loose?'on':''}" role="switch" aria-checked="${S.loose}" data-act="tg" data-k="loose"><i></i>Loose cards: ${S.loose?'On':'Off'}</button>`:''}</div></div>`:''}
  <div class="field"><span class="flabel">Pictures</span><div class="seg">${[['colour','Color'],['grey','Black & white'],['outline','Outline']].map(([k,n])=>`<button class="${S.ink===k?'on':''}" data-act="ink" data-v="${k}">${n}</button>`).join('')}</div>
  <p class="small" style="margin-top:6px">${S.ink==='colour'?'Full color.':S.ink==='grey'?'The same pictures in shades of grey, for a black-and-white printer.':'Black outlines only: least ink, and children can colour them in. A few pictures lose detail in outline, so check the preview.'}</p></div>
  ${v.type==='cards'?`<div class="field"><span class="flabel">Card size</span><div class="seg">${CONFIG.cardSizes.map(n=>`<button class="${v.opts.size===n?'on':''}" data-act="opt" data-k="size" data-v="${n}">${n} in (${(n*2.54).toFixed(1).replace('.0','')} cm)</button>`).join('')}</div></div>`:''}
@@ -477,7 +578,7 @@ function closePicker(){sheet.classList.remove('open')}
 // ---------- About, backup ----------
 function about(){const v=pickVoice();const ok='speechSynthesis' in window;
  return `<div class="bar"><button data-act="home">‹ Back</button><h1>About</h1></div><div class="about-wrap">
- <div class="field"><p><b>Visuals maker</b> makes visual schedules, first–then boards, token boards, picture stories, picture cards and steps strips. Show them on a phone or tablet, or print them with cut lines. It works offline once it has opened.</p></div>
+ <div class="field"><p><b>Visuals maker</b> makes visual schedules, first–then boards, token boards, picture stories, picture cards, steps strips, communication boards, if-then maps, award certificates, feelings charts, sentence strips and reward charts. Show them on a phone or tablet, or print them with cut lines. It works offline once it has opened.</p></div>
  <h2>Read aloud</h2>
  <div class="field">${ok?`<p>Read aloud uses only voices built into this device, so the words you read never leave it and it works offline.${skipped?` Online voices (${skipped} offered by this browser) are skipped.`:''}</p>
  <p style="margin-top:8px">Voice: <b>${v?esc(v.name):'no voice on this device yet'}</b></p>
@@ -539,10 +640,13 @@ function cleanVisual(v){if(!v||typeof v!=='object'||typeof v.id!=='string'||!/^[
  if(v.type==='firstthen')opts.last=o.last===true;
  if(v.type==='token'){opts.count=CONFIG.tokenCounts.includes(o.count)?o.count:d.count;opts.token=CONFIG.tokenPictures.includes(o.token)?o.token:d.token}
  if(v.type==='cards'){opts.size=CONFIG.cardSizes.includes(o.size)?o.size:d.size;opts.label=['below','above','none'].includes(o.label)?o.label:d.label}
+ if(v.type==='board')opts.grid=CONFIG.boardGrids.includes(o.grid)?o.grid:d.grid;
+ if(v.type==='sentence')opts.slots=[1,2,3].includes(o.slots)?o.slots:d.slots;
+ if(v.type==='reward'){opts.days=has(DAYS,o.days)?o.days:d.days;opts.per=CONFIG.rewardSpaces.includes(o.per)?o.per:d.per;opts.mark=CONFIG.tokenPictures.includes(o.mark)?o.mark:d.mark}
  let items=v.items.filter(it=>it&&typeof it==='object').slice(0,200).map(it=>({w:String(it.w??'').slice(0,500),s:has(PIC,it.s)?it.s:null,photo:typeof it.photo==='string'&&/^p[a-z0-9]{1,40}$/i.test(it.photo)?it.photo:null,auto:it.auto===true,...(it.ex===true?{ex:true}:{})}));
- if(v.type==='token')items=items.slice(0,1);
- while(items.length<(v.type==='firstthen'?3:1))items.push(T('',null));
- const up=+v.updated;const out={id:v.id,type:v.type,title:String(v.title??'').slice(0,200),items,opts,updated:Number.isFinite(up)&&up>0?up:Date.now()};if(v.sample===true)out.sample=true;if(v.autoTitle===true&&v.type==='firstthen')out.autoTitle=true;return out}
+ const TT=TYPES[v.type];if(TT.max)items=items.slice(0,TT.max);
+ while(items.length<(TT.min||1))items.push(T('',null));
+ const up=+v.updated;const out={id:v.id,type:v.type,title:String(v.title??'').slice(0,200),items,opts,updated:Number.isFinite(up)&&up>0?up:Date.now()};if(v.sample===true)out.sample=true;if(v.autoTitle===true&&AUTO.includes(v.type))out.autoTitle=true;if(v.type==='reward')out.marks=[...new Set((Array.isArray(v.marks)?v.marks:[]).filter(m=>typeof m==='string'&&/^[0-6]-[0-4]$/.test(m)))];return out}
 app.addEventListener('change',async e=>{if(e.target.id!=='restore'||!e.target.files[0])return;const f=e.target.files[0];e.target.value='';
  let data;try{data=JSON.parse(await f.text())}catch(x){}
  if(!data||data.app!=='aba-tools-visuals-maker'||!Array.isArray(data.visuals)){toast('That file is not a visuals maker backup.');return}
@@ -560,11 +664,11 @@ app.addEventListener('change',async e=>{if(e.target.id!=='restore'||!e.target.fi
 // ---------- Editing ----------
 app.addEventListener('input',e=>{const el=e.target,k=el.dataset.in;if(!k)return;
  if(k==='voice'){SET.voice=el.value;saveSettings();return}
- const v=cur();if(!v)return;if(k==='title'){v.title=el.value;v.autoTitle=v.type==='firstthen'&&!el.value.trim()}
+ const v=cur();if(!v)return;if(k==='title'){v.title=el.value;v.autoTitle=AUTO.includes(v.type)&&!el.value.trim()}
  if(k==='w'){const i=+el.dataset.i,it=v.items[i];it.w=el.value;delete it.ex;
-  if(it.auto&&!it.photo){const m=match(el.value);if(m||v.type!=='story')it.s=m}
+  if(it.auto&&!it.photo&&!(TYPES[v.type].nopic||[]).includes(i)){const m=match(el.value);if(m||v.type!=='story')it.s=m}
   const pb=document.getElementById('pb'+i);if(pb)pb.innerHTML=epic(it);
-  if(v.autoTitle){v.title=ftTitle(v);const tt=document.getElementById('ttl');if(tt)tt.value=v.title}}
+  if(v.autoTitle){v.title=autoT(v);const tt=document.getElementById('ttl');if(tt)tt.value=v.title}}
  queueSave(v);refreshPv()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=cur(),i=+b.dataset.i;
  switch(a){
@@ -572,7 +676,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case 'about':go('about');break;
  case 'new':go('pick');break;
  case 'create':{const nv=make(b.dataset.type,true);nv.draft=true;S.fresh=nv.id;DB.visuals.push(nv);go('edit',nv.id);break}
- case 'example':{S.fresh=null;const was={title:v.title,items:v.items,opts:v.opts,autoTitle:v.autoTitle},typed=v.items.some(full);const s=clone(SAMPLES[v.type]);v.title=s.title;v.items=s.items.map(x=>({...x,ex:true}));v.opts=s.opts;if(v.type==='firstthen'){v.autoTitle=true;v.title=ftTitle(v)}queueSave(v);render();if(typed)toastUndo('Example filled in.',()=>{if(cur()!==v)return;Object.assign(v,was);queueSave(v);render()});else toast('Example filled in. Change any word, or use “Paste a list”.',3500);break}
+ case 'example':{S.fresh=null;const was={title:v.title,items:v.items,opts:v.opts,autoTitle:v.autoTitle},typed=v.items.some(full);const s=clone(SAMPLES[v.type]);v.title=s.title;v.items=s.items.map(x=>({...x,ex:true}));v.opts=s.opts;if(AUTO.includes(v.type)&&v.type!=='reward'){v.autoTitle=true;v.title=autoT(v)}queueSave(v);render();if(typed)toastUndo('Example filled in.',()=>{if(cur()!==v)return;Object.assign(v,was);queueSave(v);render()});else toast('Example filled in. Change any word, or use “Paste a list”.',3500);break}
  case 'open':go('edit',b.dataset.id);break;
  case 'showv':S.id=b.dataset.id;S.view={done:[],tok:0,page:0};openShow();break;
  case 'printv':S.back='home';go('print',b.dataset.id);break;
@@ -582,16 +686,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case 'add':v.items.push(T('',null));queueSave(v);render();setTimeout(()=>{const ins=document.querySelectorAll('[data-in="w"]'),el=ins[ins.length-1];if(el){el.focus({preventScroll:true});el.scrollIntoView({block:'center'})}},30);break;
  case 'bulk':{const t=document.getElementById('bulk').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!t.length){toast('Type or paste some words first, one per line.');break}
   // Empty rows always make way; "Use these" also replaces example items.
-  const old=v.items.slice(),use=b.dataset.mode==='use',keep=v.items.filter(it=>full(it)&&!(use&&(it.ex||v.sample)));const lost=old.filter(full).length-keep.length;
-  v.items=keep.concat(t.map(w=>({w,s:match(w),photo:null,auto:true})));S.paste=false;S.view.done=[];queueSave(v);render();
+  const old=v.items.slice(),use=b.dataset.mode==='use',k0=TYPES[v.type].keep||0,head=v.items.slice(0,k0),keep=v.items.slice(k0).filter(it=>full(it)&&!(use&&(it.ex||v.sample)));const lost=old.slice(k0).filter(full).length-keep.length;
+  v.items=head.concat(keep).concat(t.map(w=>({w,s:match(w),photo:null,auto:true})));S.paste=false;S.view.done=[];queueSave(v);render();
   toastUndo(lost?`Replaced ${lost} example${lost===1?'':'s'} with ${t.length}.`:`Added ${t.length}.`,()=>{if(cur()!==v)return;v.items=old;queueSave(v);render()});break}
- case 'up':if(i>0){[v.items[i-1],v.items[i]]=[v.items[i],v.items[i-1]];queueSave(v);render()}break;
+ case 'up':if(i>(TYPES[v.type].keep||0)){[v.items[i-1],v.items[i]]=[v.items[i],v.items[i-1]];queueSave(v);render()}break;
  case 'down':if(i<v.items.length-1){[v.items[i+1],v.items[i]]=[v.items[i],v.items[i+1]];queueSave(v);render()}break;
  case 'del':if(v.items.length>1){const [gone]=v.items.splice(i,1);S.view.page=Math.min(S.view.page,v.items.length);S.view.done=[];queueSave(v);render();
-  const nn=noun(v);toastUndo(`${nn[0].toUpperCase()+nn.slice(1)} ${i+1} removed.`,()=>{if(cur()!==v)return;v.items.splice(Math.min(i,v.items.length),0,gone);queueSave(v);render()})}break;
+  const nn=noun(v);toastUndo(`${nn[0].toUpperCase()+nn.slice(1)} ${i+1-(TYPES[v.type].keep||0)} removed.`,()=>{if(cur()!==v)return;v.items.splice(Math.min(i,v.items.length),0,gone);queueSave(v);render()})}break;
  case 'undo':{const f=undoFn;undoFn=null;document.getElementById('toast').style.display='none';if(f)f();break}
  case 'pastebox':S.paste=!S.paste;render();if(S.paste)setTimeout(()=>document.getElementById('bulk')?.focus(),30);break;
- case 'opt':{const k=b.dataset.k;let val=b.dataset.v;if(k==='last')val=val==='1';else if(k==='count'||k==='size')val=+val;v.opts[k]=val;if(v.autoTitle)v.title=ftTitle(v);if(k==='count')S.view.tok=Math.min(S.view.tok,val);queueSave(v);render();break}
+ case 'opt':{const k=b.dataset.k;let val=b.dataset.v;if(k==='last')val=val==='1';else if(k==='count'||k==='size'||k==='per'||k==='slots')val=+val;v.opts[k]=val;if(v.autoTitle)v.title=autoT(v);
+  if(k==='grid'){const [c,r]=gridOf(v);while(v.items.length<c*r)v.items.push(T('',null));while(v.items.length>c*r&&!full(v.items[v.items.length-1]))v.items.pop()}if(k==='slots')S.view.ch=(S.view.ch||[]).slice(0,val);if(k==='count')S.view.tok=Math.min(S.view.tok,val);queueSave(v);render();break}
  case 'pickpic':openPicker(i);break;
  case 'cat':S.cat=b.dataset.k;drawPicker();break;
  case 'setsym':{const it=v.items[S.pick];delete it.ex;it.s=b.dataset.s||null;it.photo=null;it.auto=false;queueSave(v);closePicker();render();cleanPhotos();break}
@@ -607,6 +712,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case 'pg':{const sv=SV(v);S.view.page=Math.max(0,Math.min(sv.items.length,S.view.page+ +b.dataset.d));refreshView();const p=S.view.page;say(p===0?v.title:sv.items[p-1].w);break}
  case 'sayp':{const sv=SV(v),p=Math.min(S.view.page,sv.items.length);say(p===0?v.title:sv.items[p-1].w);break}
  case 'sayi':say(SV(v).items[i]?.w);break;
+ case 'bsay':{S.view.sel=i;const x=SV(v).items[i];say(x?.w||PIC[x?.s]?.label);refreshView();break}
+ case 'feel':{S.view.sel=i;const x=SV(v).items[i],w=x?.w||PIC[x?.s]?.label;if(w)say('I feel '+lc(w.trim())+'.');refreshView();break}
+ case 'ifsay':{const it=v.items,w=lc(String(it[i]?.w||'').trim());if(w)say([`${w}.`,`If I ${w},`,`then ${w}.`,`If I ${w},`,`then ${w}.`][i]);break}
+ case 'sput':{const ch=S.view.ch||(S.view.ch=[]);if(ch.length<v.opts.slots&&!ch.includes(i)){ch.push(i);refreshView();if(ch.length>=v.opts.slots)say(sentenceText(v));else say(SV(v).items[i]?.w)}else if(ch.length>=v.opts.slots)toast('The strip is full. Tap a card in the strip to take it off.');break}
+ case 'sunput':{(S.view.ch||[]).splice(i,1);refreshView();break}
+ case 'sread':{const s=sentenceText(v);say(s||v.items[0].w);break}
+ case 'mark':{const k=b.dataset.k,m=v.marks||(v.marks=[]),j=m.indexOf(k);if(j<0){m.push(k);const n=shownMarks(v).length;say(n===1?'One star!':n+' stars!')}else m.splice(j,1);queueSave(v);refreshView();break}
+ case 'newweek':{const was=(v.marks||[]).slice();if(!shownMarks(v).length)break;v.marks=[];queueSave(v);refreshView();toastUndo('Stars cleared.',()=>{if(cur()!==v)return;v.marks=was;queueSave(v);refreshView()});break}
  case 'sayw':say(b.dataset.w);break;
  case 'paper':SET.paper=b.dataset.v;saveSettings();render();break;
  case 'tg':S[b.dataset.k]=!S[b.dataset.k];render();break;
@@ -618,7 +731,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case 'pickfolder':pickFolder();break;
  case 'forgetfolder':forgetFolder();break;
  case 'snooze':SET.snooze=day();saveSettings();render();break;
- case 'samples':Object.keys(SAMPLES).forEach(t=>{const nv=make(t);DB.visuals.push(nv);queueSave(nv);nv.sample=true});toast('The 6 examples were added.');go('home');break;
+ case 'samples':SEED.forEach(t=>{const nv=make(t);DB.visuals.push(nv);queueSave(nv);nv.sample=true});toast('The 6 examples were added.');go('home');break;
  case 'wipe':ask('Delete ALL visuals and photos on this device? This cannot be undone.','Delete all',async()=>{try{for(const x of DB.visuals)if(canSave)await idb.del('visuals',x.id)}catch(err){storageFail(err)}DB.visuals=[];changed();await cleanPhotos();toast('All visuals deleted.');go('home')},'<p style="padding:12px" class="small">Tip: save a backup file first if you might want them back.</p>');break;
  }});
 addEventListener('keydown',e=>{const el=e.target;
@@ -638,7 +751,7 @@ async function boot(){
   for(const p of await idb.all('photos'))if(p&&p.blob)PHOTO.set(p.id,URL.createObjectURL(p.blob));
  }catch(e){canSave=false;storageFail(e)}
  if(!SET.paper)SET.paper=/^en-(US|CA)|^es-(US|MX)|^fr-CA/i.test(navigator.language||'')?'letter':'a4';
- if(!SET.seeded){SET.seeded=true;Object.keys(SAMPLES).forEach((t,i)=>{const v=make(t);v.sample=true;v.updated=Date.now()-i*60000;DB.visuals.push(v);if(canSave)idb.put('visuals',v).catch(storageFail)});saveSettings()}
+ if(!SET.seeded){SET.seeded=true;SEED.forEach((t,i)=>{const v=make(t);v.sample=true;v.updated=Date.now()-i*60000;DB.visuals.push(v);if(canSave)idb.put('visuals',v).catch(storageFail)});saveSettings()}
  if(!SET.firstUse){SET.firstUse=Date.now();saveSettings()}
  try{FOLDER=canFolder&&canSave&&await idb.get('meta','folder')||null}catch(e){FOLDER=null}
  render();autoBackup();

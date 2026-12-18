@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin calculators</title>
+<meta name="description" content="Free admin calculators for ABA: add up session times with billing rounding, work out a child's age in years and months, and check each RBT's monthly supervision. Everything stays on this device.">
+<meta name="theme-color" content="#2b3fcf">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calculators">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9ecf7,#080a14);--card:light-dark(#fff,#151829);--ink:light-dark(#141729,#eef0fa);--mute:light-dark(#585d7d,#a6abc8);--line:light-dark(#dde0ee,#2a2e47);--brand:#2b3fcf;--soft:light-dark(#e6e9ff,#212863);--red:light-dark(#d6402a,#ff7a63);--redbg:light-dark(#fdebe7,#3a1d18);--teal:light-dark(#0a7f70,#3fd0bc);--tealbg:light-dark(#dff4f0,#0f2e2a);--warn:light-dark(#fff4d6,#3a300f);--amber:light-dark(#8a5a00,#f2c35b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--card);position:relative;padding-bottom:96px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:0 16px;background:var(--soft);font-weight:600;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.filebtn:focus-within{outline:3px solid var(--brand);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+input{width:100%;font-size:17px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card)}
+input[type=checkbox]{width:26px;height:26px;flex:none;margin:0}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:700}
+h2{font-size:14px;color:var(--mute);margin:20px 16px 8px;font-weight:600}
+p{margin:0}
+.bar{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));min-height:64px}
+.bar h1{flex:1;padding-left:4px}
+.bar small{display:block;font-size:13px;font-weight:500;opacity:.85}
+.bar nav{display:none;gap:6px}
+.bar button{background:rgba(255,255,255,.16);color:#fff;min-height:44px}
+.bar button[aria-pressed=true]{background:#fff;color:var(--brand)}
+.dock{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:6;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.dock button{flex:1;min-height:58px;font-size:16px;background:transparent;line-height:1.1}
+.dock button[aria-pressed=true]{background:var(--brand);color:#fff}
+.dock i{display:block;font-style:normal;font-size:20px}
+.seg{display:flex;gap:6px;margin:12px 12px 0;background:var(--bg);padding:4px;border-radius:16px}
+.seg button{flex:1;min-height:44px;background:transparent;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.card{margin:12px;border:2px solid var(--line);border-radius:18px;padding:12px 14px}
+.total{background:var(--soft);border-color:transparent}
+.big{font-size:40px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.sub{color:var(--mute);font-size:15px}
+.num{font-variant-numeric:tabular-nums}
+.billed{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:18px}
+.billed b{font-size:26px}
+.rule{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:var(--mute)}
+.rule span{flex:1}
+.rule button{min-height:40px;font-size:14px;background:var(--card)}
+.field{margin:12px 12px 0}
+.field label,.lbl{display:block;font-weight:600;margin:0 0 6px}
+.prev{min-height:1.5em;margin-top:6px;font-size:15px;color:var(--mute)}
+.prev.err{color:var(--red);font-weight:600}
+.prev.warn{color:var(--amber);font-weight:600}
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 12px 0}
+.pad button{min-height:56px;font-size:22px;background:var(--bg)}
+.pad .fn{font-size:17px;background:var(--soft)}
+.pad .add{grid-column:1/-1;background:var(--brand);color:#fff;font-size:18px}
+.nopad .pad{display:none}
+.list{margin:8px 12px 0;display:grid;gap:6px}
+.srow{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;padding:8px 8px 8px 12px}
+.srow.editing{border-color:var(--brand)}
+.srow .tx{flex:1;all:unset;cursor:pointer;flex:1}
+.srow .tx:focus-visible{outline:3px solid var(--brand);outline-offset:4px;border-radius:8px}
+.srow .tx b{display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.srow .tx span{font-size:14px;color:var(--mute)}
+.srow .r{text-align:end;font-variant-numeric:tabular-nums;font-size:15px}
+.srow .r small{display:block;color:var(--mute);font-size:13px}
+.x{min-height:44px;width:44px;padding:0;background:transparent;font-size:20px;color:var(--mute);flex:none}
+.row2{display:flex;gap:8px;margin:10px 12px 0;flex-wrap:wrap}
+.row2 button,.row2 .filebtn{flex:1}
+.cv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 12px 0}
+.cv label{font-weight:600;font-size:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;text-align:start;border-bottom:1px solid var(--line);font-size:15px}
+th{color:var(--mute);font-weight:600;font-size:13px}
+#s-table td:not(:last-child){white-space:nowrap}
+#s-table td .sub{font-size:13px}
+.ref{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;font-weight:500;background:transparent;border:2px solid var(--line);padding:0 12px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.drow{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:2px solid var(--line);border-radius:14px;padding:10px;margin:8px 12px 0}
+.drow .res{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.drow .res b{font-size:24px;font-variant-numeric:tabular-nums}
+.drow .res .note{font-size:14px;color:var(--mute)}
+.drow input{padding:10px 12px}
+.drow .top{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+.drow .top input{flex:1}
+.tag{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap;background:var(--soft)}
+.tag.ok{background:var(--tealbg);color:var(--teal)}
+.tag.bad{background:var(--redbg);color:var(--red)}
+.tag.run,.tag.hrs{background:var(--warn);color:var(--amber)}
+.tag.zero,.tag.none{background:var(--bg);color:var(--mute)}
+.mnav{display:flex;align-items:center;gap:8px;margin:12px 12px 0}
+.mnav b{flex:1;text-align:center;font-size:18px}
+.mnav button{min-width:52px;font-size:20px}
+.rbts{margin:8px 12px 0;display:grid;gap:8px}
+.rbt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:start;background:var(--card);border:2px solid var(--line);padding:12px;border-radius:16px;font-weight:400}
+.rbt.bad{border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.av{flex:none;width:46px;height:46px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px;overflow:hidden}
+.rbt .tx{flex:1;display:block}
+.rbt .tx b{font-size:17px;overflow-wrap:anywhere}
+.rbt .line,.rbt .miss,.rbt .soft,.rbt .meter,.rbt .hd{display:block}
+.rbt .hd{display:flex;gap:8px;align-items:center}
+.rbt .line{font-size:15px;margin-top:2px}
+.rbt .miss{font-size:14px;color:var(--red);font-weight:600;margin-top:4px}
+.rbt .soft{font-size:14px;color:var(--mute);margin-top:4px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px;margin-top:6px}
+.y{color:var(--teal);font-weight:600}.n{color:var(--red);font-weight:600}
+.meter{height:8px;border-radius:99px;background:var(--bg);margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--teal)}
+.bad .meter i{background:var(--red)}.run .meter i,.hrs .meter i{background:#d9a31a}
+.tbl{display:none;margin:8px 12px 0;overflow-x:auto}
+.tbl tr.click{cursor:pointer}.tbl tr.click:hover td{background:var(--bg)}
+.primary{background:var(--brand);color:#fff}
+.danger{background:var(--redbg);color:var(--red)}
+.box{margin:12px;padding:12px 14px;border-radius:14px;background:var(--bg);font-size:14px}
+.box b.h{display:block;font-size:15px}
+.box ul{margin:6px 0 0;padding-inline-start:18px}.box li{margin-bottom:4px}
+.empty{margin:16px;padding:16px;border:2px dashed var(--line);border-radius:16px;color:var(--mute)}
+.tip{margin:12px 12px 0;padding:12px 14px;border-radius:14px;background:var(--warn);font-size:15px}
+.tip b{display:block}
+.tip .row2{margin:8px 0 0}
+.tip button{background:var(--brand);color:#fff;min-height:44px}
+.tip button.plain{background:transparent;color:inherit;border:2px solid currentColor}
+.sheet{position:fixed;inset:0;z-index:9;background:rgba(5,7,20,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.pane{background:var(--card);width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+.pane h3{margin:0 0 4px;font-size:20px;overflow-wrap:anywhere}
+.pane label{display:block;font-weight:600;margin:14px 0 6px}
+.pane .ck,.ck{display:flex;gap:10px;align-items:center;font-weight:500}
+.hint{font-size:14px;color:var(--mute);margin-top:6px}
+.btns{display:flex;gap:10px;margin-top:18px}.btns button{flex:1;min-height:54px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.clist{display:grid;gap:6px;margin-top:8px}
+.crow{display:flex;gap:8px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:6px 6px 6px 10px;font-size:15px}
+.crow span{flex:1;overflow-wrap:anywhere}
+.addc{border:2px dashed var(--line);border-radius:14px;padding:10px;margin-top:10px}
+.cl{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+.cl li{display:flex;gap:8px;align-items:flex-start;font-size:15px}
+.cl li i{font-style:normal;font-weight:700;width:22px;flex:none;text-align:center}
+textarea{width:100%;min-height:200px;font:14px/1.4 ui-monospace,Consolas,monospace;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--card);color:var(--ink)}
+.filebtn{display:inline-flex;align-items:center;justify-content:center;position:relative;border-radius:14px;min-height:48px;padding:0 16px;background:var(--soft);font-weight:600;cursor:pointer}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.doc{padding:4px 16px 16px;font-size:16px}
+.doc h3{font-size:18px;margin:20px 0 6px}
+.doc p,.doc li{margin:0 0 8px}
+.doc ul{padding-inline-start:20px;margin:0}
+.doc .row2{margin:8px 0 0}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 12px 10px 18px;border-radius:12px;z-index:10;max-width:92vw;font-size:15px;display:flex;align-items:center;gap:12px}
+#toast[hidden]{display:none}
+#toast button{min-height:40px;background:transparent;color:var(--card);border:2px solid currentColor}
+.foot{margin:24px 16px 0;font-size:13px;color:var(--mute)}
+[hidden]{display:none!important}
+@media (min-width:900px){
+  #app{max-width:1180px;padding-bottom:24px}
+  .dock{display:none}
+  .bar nav{display:flex}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
+  .pad{display:none}
+  .big{font-size:48px}
+  .rbts{display:none}
+  .tbl{display:block}
+  .sheet{align-items:center}
+  .pane{border-radius:22px;max-width:620px;max-height:86vh}
+  .ages{display:grid;grid-template-columns:1fr 1fr;gap:0 4px}
+  #toast{bottom:28px}
+  .doc{max-width:760px}
+}
+@media print{.bar,.dock,#toast,.sheet,#remind,button{display:none!important}body,#app{background:#fff;color:#000;max-width:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="bar"><h1>Admin calculators<small id="sub">Time</small></h1>
+    <nav aria-label="Calculators"><button data-tab="time">Time</button><button data-tab="age">Age</button><button data-tab="sup">Supervision</button></nav>
+    <button data-tab="about" aria-label="About, backup and settings">About</button></div>
+  <div id="remind"></div>
+
+  <!-- ================= TIME ================= -->
+  <section id="time" hidden>
+    <div class="seg" role="group" aria-label="Time mode"><button data-tmode="add">Add sessions</button><button data-tmode="conv">Convert</button></div>
+    <div id="t-add">
+      <div class="cols">
+        <div>
+          <div class="card total">
+            <div class="sub">Total of <span id="t-count">0</span></div>
+            <div class="big" id="t-hm">0 min</div>
+            <div class="sub num" id="t-dec">0.00 h · 0 min</div>
+            <div class="billed"><span>Rounded</span><b id="t-bill">0.00 h</b><span class="sub" id="t-units"></span></div>
+            <div class="sub" id="t-alt"></div>
+            <div class="rule"><span id="t-rule"></span><button data-a="roundSheet">Change</button></div>
+          </div>
+          <div class="field">
+            <label for="t-in">Add a session</label>
+            <input id="t-in" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="9-11:30   or   3h22   or   95">
+            <div class="prev" id="t-prev" aria-live="polite"></div>
+          </div>
+          <div class="pad" id="pad">
+            <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="fn" data-k="del" aria-label="Delete">⌫</button>
+            <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="fn" data-k=":">:</button>
+            <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="fn" data-k="-" aria-label="to">to</button>
+            <button class="fn" data-k=".">.</button><button data-k="0">0</button><button class="fn" data-k="h">h</button><button class="fn" data-k="pm">pm</button>
+            <button class="add" data-k="add" id="t-addbtn">Add session</button>
+          </div>
+        </div>
+        <div>
+          <h2>Sessions <span class="sub">(tap one to change it)</span></h2>
+          <div class="list" id="t-list"></div>
+          <div class="row2"><button data-a="tCopy">Copy total</button><button data-a="tClear">Clear all</button></div>
+          <div class="box"><b class="h">What you can type</b><ul>
+            <li><b>9-11:30</b> start to end. No am/pm? If the end looks earlier, it is read as pm (9-1:30 = 4 h 30 min).</li>
+            <li><b>10pm-1am</b> or <b>22:00-01:15</b> overnight: the end is the next day.</li>
+            <li><b>3h22</b>, <b>1.5h</b>, <b>2:15</b> a length. <b>95</b> on its own is minutes.</li>
+          </ul></div>
+        </div>
+      </div>
+    </div>
+    <div id="t-conv" hidden>
+      <p class="sub" style="margin:12px 16px 0">Type in any box; the others follow.</p>
+      <div class="cv">
+        <div><label for="cv-min">Minutes</label><input id="cv-min" inputmode="decimal" value="22"></div>
+        <div><label for="cv-dec">Decimal hours</label><input id="cv-dec" inputmode="decimal"></div>
+        <div><label for="cv-hm">Hours:min</label><input id="cv-hm" inputmode="text" autocapitalize="off"></div>
+      </div>
+      <div class="prev" id="cv-note" style="margin:8px 16px 0"></div>
+      <div class="card"><b>Rounded</b> <span id="cv-round" class="num"></span><div class="rule"><span id="cv-rule"></span><button data-a="roundSheet">Change</button></div></div>
+      <div class="ref" style="margin:0 12px">
+        <div><h2 style="margin-left:4px">Minutes → decimal</h2><table id="ref-dec"></table></div>
+        <div><h2 style="margin-left:4px" id="ref-title">Rounding</h2><table id="ref-round"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= AGE ================= -->
+  <section id="age" hidden>
+    <div class="cols">
+      <div>
+        <div class="field grid2">
+          <div><label for="a-who">Child (initials, optional)</label><input id="a-who" maxlength="12" autocomplete="off" placeholder="e.g. AB"></div>
+          <div><label for="a-dob">Date of birth</label><input id="a-dob" inputmode="numeric" placeholder="MM/DD/YYYY" autocomplete="off"></div>
+        </div>
+        <div class="prev" id="a-dobnote" style="margin:6px 16px 0"></div>
+        <h2>Age on these dates</h2>
+        <div id="a-dates"></div>
+        <div class="row2"><button data-a="aAdd">+ Add a date</button><button data-a="aClear">Clear</button></div>
+        <label class="ck" style="margin:14px 16px 0;font-size:15px"><input type="checkbox" id="a-round"> Round 15 days or more up to the next month (some tests do this)</label>
+        <p class="hint" style="margin:8px 16px 0">Nothing on this page is saved. It is gone when you close the app.</p>
+      </div>
+      <div>
+        <h2>When do they turn…</h2>
+        <div class="field grid2">
+          <div><label for="a-n">Age</label><input id="a-n" inputmode="text" autocapitalize="off" placeholder="5 or 3;6 or 30 mo"></div>
+          <div style="align-self:end"><div class="prev" style="margin:0 0 14px">years, years;months, or months</div></div>
+        </div>
+        <div class="card"><div id="a-turn" class="num" style="font-size:18px"></div></div>
+        <div class="box"><b class="h">How age is counted</b><ul>
+          <li>A month is complete on the same day number as the birthday. If that month is shorter (born on the 31st, in February), it is complete on the month's last day.</li>
+          <li><b>4;7</b> means 4 years 7 months. <b>4;7;12</b> adds days. Days are real calendar days.</li>
+          <li>Born Feb 29: the birthday counts on Feb 28 in other years.</li>
+        </ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SUPERVISION ================= -->
+  <section id="sup" hidden>
+    <div class="mnav"><button data-a="mPrev" aria-label="Previous month">‹</button><b id="s-month"></b><button data-a="mNext" aria-label="Next month">›</button></div>
+    <p class="sub" style="margin:8px 16px 0;text-align:center" id="s-sum"></p>
+    <div class="rbts" id="s-cards"></div>
+    <div class="tbl"><table id="s-table"></table></div>
+    <div id="s-empty"></div>
+    <div class="row2"><button class="primary" data-a="sAddRbt">+ Add RBT</button><button data-a="sCopy">Summary for my records</button></div>
+    <div class="box"><b class="h">Rules checked (each calendar month)</b><ul>
+      <li>Supervision of at least <b>5%</b> of the hours the RBT spent providing services that month.</li>
+      <li>At least <b>2 contacts</b>, face to face and in real time (in person or live video; phone and email don't count). At least <b>1 individual</b> (no other RBTs or trainees there). Others may be groups of 2-10 RBTs.</li>
+      <li>At least <b>1 observation</b> of the RBT working with a client, during one of the contacts. Live video is fine; video monitoring without real-time interaction or feedback may not count.</li>
+      <li>No service hours that month: no supervision needed.</li>
+      <li>Each organization counts on its own: 3% at one place and 2% at another is not 5%. Keep one list per organization, and add contacts by other supervisors at the same organization (the "By" box).</li>
+    </ul><p class="hint">Source: BACB RBT Handbook, updated 10/2026, pp. 16-21. Enter service hours the way your organization counts them; the handbook doesn't say whether indirect time (such as writing session notes) counts. Check the current handbook if in doubt.</p></div>
+  </section>
+
+  <!-- ================= ABOUT ================= -->
+  <section id="about" hidden><div class="doc" id="about-doc"></div></section>
+
+  <p class="foot">Not affiliated with, sponsored or endorsed by the Behavior Analyst Certification Board® (BACB®). Not legal or billing advice.</p>
+  <div class="dock"><button data-tab="time"><i>⏱</i>Time</button><button data-tab="age"><i>🎂</i>Age</button><button data-tab="sup"><i>✓</i>Supervision</button></div>
+</div>
+<div id="sheet" class="sheet" hidden><div class="pane" id="pane" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+// ============================================================
+// SETTINGS AND RULES: every number the app uses, in one place.
+// ============================================================
+const APP_VERSION = '1 (2026-12-18)';
+const CONFIG = {
+  backupEveryDays: 7,          // weekly backup reminder / automatic folder backup
+  longSessionHours: 16,        // warn above this
+  nameMax: 12                  // initials or nickname length
+};
+const RULES = {
+  // RBT ongoing supervision, BACB RBT Handbook (updated 10/2026) pp. 16-21.
+  rbt: {pct: 0.05, contacts: 2, individual: 1, observations: 1, groupMax: 10}
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const today = () => { const d = new Date(); return {y: d.getFullYear(), m: d.getMonth(), d: d.getDate()}; };
+const pad2 = n => String(n).padStart(2, '0');
+const day = () => { const t = today(); return `${t.y}-${pad2(t.m + 1)}-${pad2(t.d)}`; };
+const daysSince = t => Math.floor((Date.now() - t) / 864e5);
+const sinceTxt = t => { const n = daysSince(t); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
+const kb = n => n < 1e6 ? Math.max(1, Math.round(n/1e3)) + ' KB' : (n/1e6).toFixed(1) + ' MB';
+function fmtHM(min){ min = Math.round(min); const h = Math.floor(min/60), m = min%60;
+  return h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`; }
+// Round up to a whole minute, ignoring floating-point dust (5% of 1380 min is 69, not 69.00000000001).
+const ceilMin = x => Math.ceil(Math.round(x*1e6)/1e6);
+const dec2 = min => (min/60).toFixed(2);
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const fmtNum = n => String(Math.round(n*100)/100);
+
+// ---------- Storage: IndexedDB in this browser only ----------
+const idb = (() => { let p; const open = () => p || (p = new Promise((res, rej) => { const r = indexedDB.open('aba-calc', 1);
+  r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('rbts', {keyPath: 'id'}); d.createObjectStore('meta'); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); }));
+  const tx = (st, mode, fn) => open().then(d => new Promise((res, rej) => { const t = d.transaction(st, mode), q = fn(t.objectStore(st)); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }));
+  return {all: s => tx(s, 'readonly', o => o.getAll()), get: (s, k) => tx(s, 'readonly', o => o.get(k)),
+    put: (s, v, k) => tx(s, 'readwrite', o => k === undefined ? o.put(v) : o.put(v, k)), del: (s, k) => tx(s, 'readwrite', o => o.delete(k)),
+    clear: s => tx(s, 'readwrite', o => o.clear())}; })();
+const DB = {rbts: []};
+let SET = {tab: 'time', sessions: [], round: {step: 15, dir: 'nearest', per: 'session'}, keypad: true, ageRound: false};
+let canSave = true, warned = false;
+function storageFail(e){ if (!warned){ warned = true; toast(e && e.name === 'QuotaExceededError' ? 'Could not save: this device is out of space for this app.' : 'This browser is not letting the app save (private window?). Changes last until you close it.', 6000); } }
+let setT;
+function saveSettings(){ clearTimeout(setT); setT = setTimeout(() => { if (canSave) idb.put('meta', SET, 'settings').catch(storageFail); }, 150); }
+function changed(){ SET.changedAt = Date.now(); saveSettings(); }
+function saveRbt(r){ r.updated = Date.now(); changed(); if (canSave) idb.put('rbts', r).then(autoBackup).catch(storageFail); }
+
+// ---------- Toast and in-app dialogs (never the browser's own) ----------
+let toastT, undoFn = null;
+function toast(t, ms = 2800){ const d = $('toast'); undoFn = null; d.textContent = t; d.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => d.hidden = true, ms); }
+function toastUndo(t, fn, ms = 6000){ const d = $('toast'); d.innerHTML = `<span>${esc(t)}</span><button data-a="undo">Undo</button>`; d.hidden = false; undoFn = fn; clearTimeout(toastT); toastT = setTimeout(() => { d.hidden = true; undoFn = null; }, ms); }
+let lastFocus = null;
+function openSheet(html, focusSel){ if ($('sheet').hidden) lastFocus = document.activeElement; $('pane').innerHTML = html; $('sheet').hidden = false;
+  const f = $('pane').querySelector(focusSel || 'button,input'); f && f.focus({preventScroll: true}); }
+function closeSheet(){ if ($('sheet').hidden) return; $('sheet').hidden = true; SHEET = null; lastFocus && lastFocus.focus && lastFocus.focus({preventScroll: true}); }
+let SHEET = null; // what the sheet shows, so it can be redrawn
+// ask(): confirm in the page. If `word` is given, the button stays off until it is typed.
+function ask(title, body, yes, fn, word){
+  openSheet(`<h3>${esc(title)}</h3><p class="hint">${body}</p>${word ? `<label for="ask-w">Type ${esc(word)} to confirm</label><input id="ask-w" autocomplete="off" autocapitalize="characters">` : ''}
+    <div class="btns"><button data-a="close">Cancel</button><button class="danger" id="ask-yes" ${word ? 'disabled' : ''}>${esc(yes)}</button></div>`, word ? '#ask-w' : '#ask-yes');
+  if (word) $('ask-w').oninput = e => $('ask-yes').disabled = e.target.value.trim() !== word;
+  $('ask-yes').onclick = () => { closeSheet(); fn(); };
+}
+async function copyText(text, what){
+  try { await navigator.clipboard.writeText(text); toast(`${what} copied.`); }
+  catch (e) { openSheet(`<h3>Copy</h3><p class="hint">This browser did not allow copying. Select the text and copy it.</p><textarea readonly>${esc(text)}</textarea><div class="btns"><button class="primary" data-a="close">Close</button></div>`); }
+}
+function download(name, text, type){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+
+// ============================================================
+// TIME
+// ============================================================
+const T = {mode: 'add', edit: -1};
+function parseClock(t){
+  t = t.trim().toLowerCase().replace(/[\s.]+/g, '');   // "9 a.m." -> "9am"
+  const m = t.match(/^(\d{1,4})(?::(\d{2}))?(a|am|p|pm)?$/); if (!m) return null;
+  const d = m[1]; let h, mi;
+  if (m[2] !== undefined){ if (d.length > 2) return null; h = +d; mi = +m[2]; }
+  else if (d.length <= 2){ h = +d; mi = 0; }
+  else if (d.length === 3){ h = +d[0]; mi = +d.slice(1); }
+  else { h = +d.slice(0, 2); mi = +d.slice(2); }
+  if (mi > 59) return null;
+  const mer = m[3] ? m[3][0] : null;
+  if (mer){ if (h < 1 || h > 12) return null; return {min: ((h % 12) + (mer === 'p' ? 12 : 0)) * 60 + mi, known: true}; }
+  if (h > 23) return null;
+  // 13:00-23:59, 0:xx and a leading zero (09:30) can only be read one way.
+  return {min: h*60 + mi, known: h >= 13 || h === 0 || (d.length >= 2 && d[0] === '0')};
+}
+// A time with no am/pm (hours 1-12) can mean either half of the day.
+const altClock = c => c.known ? null : c.min >= 720 ? c.min - 720 : c.min + 720;
+function fmtClock(min, known){
+  min = ((min % 1440) + 1440) % 1440; const h = Math.floor(min/60), m = String(min % 60).padStart(2, '0');
+  return known ? `${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}` : `${h % 12 || 12}:${m}`;
+}
+function parseDur(s){
+  const t = String(s).toLowerCase().replace(/\s+/g, '').replace(/hours?|hrs?/g, 'h').replace(/minutes?|mins?/g, 'm');
+  let m;
+  if ((m = t.match(/^(\d+(?:\.\d+)?)h(?:(\d{1,2})m?)?$/))){ if (m[2] && +m[2] > 59) return null; return Math.round(+m[1]*60) + (m[2] ? +m[2] : 0); }
+  if ((m = t.match(/^(\d+)m$/))) return +m[1];
+  if ((m = t.match(/^(\d+):(\d{2})$/))){ if (+m[2] > 59) return null; return +m[1]*60 + +m[2]; }
+  if (/^\d+$/.test(t)) return +t;
+  if (/^\d*\.\d+h?$/.test(t)) return Math.round(parseFloat(t)*60);
+  return null;
+}
+// One session line -> {ok, min, desc, warn} or {ok:false, err}
+function parseLine(s){
+  s = String(s).trim(); if (!s) return {ok: false, err: ''};
+  const long = 16*60;
+  const parts = s.split(/\s*(?:–|—|-|\bto\b)\s*/i);
+  if (parts.length === 2){
+    const a = parseClock(parts[0]), b = parseClock(parts[1]);
+    if (!a || !b) return {ok: false, err: 'Not a time I know. Try 9-11:30 or 9:00am-11:30am.'};
+    // Same clock face (9-9, 9am-9, 21:00-9) is refused; only a clear 9am-9pm means 12 hours.
+    if (a.min % 720 === b.min % 720 && !(a.known && b.known && a.min !== b.min)) return {ok: false, err: 'Start and end are the same time. For 12 hours, type 9am-9pm.'};
+    // Try each reading of a time with no am/pm; keep the shortest session. On a tie, keep the time as typed.
+    const starts = [a.min, altClock(a)].filter(x => x !== null), ends = [b.min, altClock(b)].filter(x => x !== null);
+    let best = null;
+    starts.forEach((st, i) => ends.forEach((en, j) => { const d = ((en - st) % 1440 + 1440) % 1440; if (d > 0 && (!best || d < best.d)) best = {st, d, i, j}; }));
+    const notes = [], over = best.st + best.d >= 1440, shown = a.known || b.known;
+    if (best.i) notes.push(`start read as ${best.st >= 720 ? 'pm' : 'am'}`);
+    if (best.j) notes.push(`end read as ${(best.st + best.d) % 1440 >= 720 ? 'pm' : 'am'}`);
+    if (over) notes.push('overnight');
+    const desc = `${fmtClock(best.st, shown || best.i > 0)} – ${fmtClock(best.st + best.d, shown || best.j > 0)}${over ? ' (next day)' : ''}`;
+    return {ok: true, min: best.d, desc: desc + (notes.length ? ' · ' + notes.join(' · ') : ''), warn: best.d > long ? 'Over 16 hours: check am/pm.' : ''};
+  }
+  if (parts.length > 2) return {ok: false, err: 'One session per line: one start and one end.'};
+  const min = parseDur(s);
+  if (min === null) return {ok: false, err: 'Not a length I know. Try 3h22, 1.5h, 2:15 or 95.'};
+  if (min === 0) return {ok: false, err: 'That is 0 minutes.'};
+  const isBare = /^\d+$/.test(s.replace(/\s/g, ''));
+  return {ok: true, min, desc: isBare ? `${s} minutes` : `length ${fmtHM(min)}`,
+    warn: isBare && min >= 300 ? `A number alone is minutes (${fmtHM(min)}). For hours type 3h; for start and end type 9-11:30.` : min > long ? 'Over 16 hours: check this.' : ''};
+}
+function roundMin(min, r){
+  const {step, dir} = r; if (step === 1) return min;
+  const q = Math.floor(min / step), rem = min - q*step;
+  if (dir === 'up') return (rem > 0 ? q + 1 : q) * step;
+  if (dir === 'down') return q * step;
+  return (rem >= step/2 ? q + 1 : q) * step;   // nearest; the half-way point rounds up (8 of 15 min)
+}
+function ruleText(r){
+  if (r.step === 1) return 'No rounding: exact minutes.';
+  const unit = r.step === 15 ? '15 min (0.25 h)' : '6 min (0.1 h)';
+  const half = Math.ceil(r.step/2);
+  const how = r.dir === 'nearest' ? `Rounded to the nearest ${unit}; ${half} min or more rounds up`
+            : r.dir === 'up' ? `Always rounded up to the next ${unit}` : `Always rounded down to a whole ${unit}`;
+  return `${how}. ${r.per === 'session' ? 'Each session' : 'The total'} is rounded.`;
+}
+function tTotals(){
+  const mins = SET.sessions.map(s => parseLine(s)).filter(p => p.ok).map(p => p.min), tot = mins.reduce((a, b) => a + b, 0), R = SET.round;
+  const perS = mins.reduce((a, m) => a + roundMin(m, R), 0), perT = roundMin(tot, R);
+  return {n: mins.length, tot, bill: R.per === 'session' ? perS : perT, other: R.per === 'session' ? perT : perS};
+}
+function tRender(){
+  const L = $('t-list'), ss = SET.sessions, R = SET.round;
+  L.innerHTML = ss.length ? ss.map((s, i) => {
+    const p = parseLine(s);
+    return `<div class="srow${T.edit === i ? ' editing' : ''}"><button class="tx" data-a="tEdit" data-i="${i}" aria-label="Change ${esc(s)}: ${esc(p.ok ? p.desc + ', ' + fmtHM(p.min) : p.err)}"><b>${esc(s)}</b><span>${esc(p.ok ? p.desc : p.err)}</span></button>
+      ${p.ok ? `<div class="r">${fmtHM(p.min)}<small>${dec2(p.min)} h${R.per === 'session' && R.step > 1 ? ' → ' + dec2(roundMin(p.min, R)) : ''}</small></div>` : ''}
+      <button class="x" data-a="tDel" data-i="${i}" aria-label="Remove ${esc(s)}">×</button></div>`;
+  }).join('') : '<p class="sub" style="margin:4px">No sessions yet. Type one above.</p>';
+  const t = tTotals();
+  $('t-count').textContent = plural(t.n, 'session');
+  $('t-hm').textContent = fmtHM(t.tot);
+  $('t-dec').textContent = `${dec2(t.tot)} h · ${t.tot} min`;
+  $('t-bill').textContent = `${dec2(t.bill)} h`;
+  $('t-units').textContent = R.step === 15 ? `${plural(t.bill/15, 'unit')} of 15 min` : R.step === 6 ? `${t.bill/6} tenths of an hour` : '';
+  $('t-alt').textContent = R.step > 1 && t.other !== t.bill ? `Rounding ${R.per === 'session' ? 'the total instead' : 'each session instead'} gives ${dec2(t.other)} h.` : '';
+  $('t-rule').textContent = ruleText(R);
+  $('t-addbtn').textContent = T.edit >= 0 ? 'Save change' : 'Add session';
+}
+function tPreview(){
+  const v = $('t-in').value, p = parseLine(v), el = $('t-prev');
+  el.className = 'prev' + (!v.trim() ? '' : !p.ok ? ' err' : p.warn ? ' warn' : '');
+  el.textContent = !v.trim() ? (T.edit >= 0 ? 'Change the session, then Save change.' : 'Type a start and end (9-11:30), a length (3h22, 1.5h) or minutes (95).')
+    : p.ok ? `${p.desc} = ${fmtHM(p.min)} (${dec2(p.min)} h)${p.warn ? ' · ' + p.warn : ''}` : p.err;
+}
+function tAdd(){
+  const v = $('t-in').value.trim(), p = parseLine(v);
+  if (!p.ok){ tPreview(); if (!v){ $('t-prev').className = 'prev err'; $('t-prev').textContent = 'Type a session first.'; } return; }
+  if (T.edit >= 0) SET.sessions[T.edit] = v; else SET.sessions.push(v);
+  T.edit = -1; $('t-in').value = ''; saveSettings(); tPreview(); tRender();
+}
+function key(k){
+  const el = $('t-in');
+  if (k === 'add') return tAdd();
+  if (k === 'del') el.value = el.value.slice(0, -1);
+  else if (k === '-') el.value = el.value.replace(/\s+$/, '') + '-';
+  else el.value += k;
+  tPreview();
+}
+function cvFrom(src){
+  const mEl = $('cv-min'), dEl = $('cv-dec'), hEl = $('cv-hm'); let min = null, exact = '';
+  if (src === 'min'){ const v = mEl.value.trim(); if (/^\d+(\.\d+)?$/.test(v)) min = +v; }
+  if (src === 'dec'){ const v = dEl.value.trim(); if (/^\d*\.?\d+$/.test(v)){ min = +v * 60; exact = `${v} h = ${+(min.toFixed(2))} min`; } }
+  if (src === 'hm'){ const v = hEl.value.trim(); const m = v ? parseDur(v.includes(':') || /h/i.test(v) ? v : v + 'h') : null; if (m !== null) min = m; }
+  const note = $('cv-note');
+  if (min === null){ note.className = 'prev err'; note.textContent = 'Type a number.'; $('cv-round').textContent = ''; return; }
+  const whole = Math.round(min);
+  if (src !== 'min') mEl.value = whole;
+  if (src !== 'dec') dEl.value = (min/60).toFixed(2);
+  if (src !== 'hm') hEl.value = `${Math.floor(whole/60)}:${pad2(whole % 60)}`;
+  const ex = min/60;
+  note.className = 'prev';
+  note.textContent = Math.abs(min - whole) > 0.001 ? `${exact || fmtNum(min) + ' min'}, shown as ${whole} min.`
+    : Math.abs(ex*100 - Math.round(ex*100)) > 1e-6 ? `${whole} min is exactly ${ex.toFixed(4)} h; 2 decimals can be up to 0.3 min off.` : `${whole} min is exactly ${ex.toFixed(2)} h.`;
+  const rd = roundMin(whole, SET.round);
+  $('cv-round').textContent = SET.round.step === 1 ? `${dec2(whole)} h` : `${fmtHM(rd)} = ${dec2(rd)} h`;
+}
+function cvTables(){
+  let h = '<tr><th>Min</th><th>Hours</th><th>Min</th><th>Hours</th></tr>';
+  for (let m = 5; m <= 30; m += 5) h += `<tr><td>${m}</td><td>${dec2(m)}</td><td>${m+30}</td><td>${dec2(m+30)}</td></tr>`;
+  $('ref-dec').innerHTML = h;
+  const r = SET.round, step = r.step === 1 ? 15 : r.step, rr = {...r, step, dir: r.step === 1 ? 'nearest' : r.dir};
+  const ranges = []; let start = 0, cur = roundMin(0, rr);
+  for (let m = 1; m <= step*4; m++){ const v = roundMin(m, rr); if (v !== cur){ ranges.push([start, m - 1, cur]); start = m; cur = v; } }
+  ranges.push([start, step*4, cur]);
+  $('ref-round').innerHTML = '<tr><th>If the minutes are</th><th>It counts as</th></tr>' +
+    ranges.slice(0, 5).map(([a, b, v]) => `<tr><td>${a === b ? a : a + '–' + b}</td><td>${dec2(v)} h</td></tr>`).join('');
+  $('ref-title').textContent = `Rounding to ${step} min (${rr.dir})`;
+  $('cv-rule').textContent = ruleText(r);
+}
+function roundSheet(){
+  SHEET = {kind: 'round'};
+  const r = SET.round, ch = (k, v, t) => `<button data-a="setR" data-f="${k}" data-v="${v}" aria-pressed="${String(r[k]) === String(v)}">${t}</button>`;
+  openSheet(`<h3>Rounding</h3><p class="hint">Billing rules differ by payer and employer. Pick the one your billing uses. The app remembers it.</p>
+    <label>Round to</label><div class="chips">${ch('step', 15, '15 min (0.25 h)')}${ch('step', 6, '6 min (0.1 h)')}${ch('step', 1, 'No rounding')}</div>
+    <label>Direction</label><div class="chips">${ch('dir', 'nearest', 'Nearest')}${ch('dir', 'up', 'Always up')}${ch('dir', 'down', 'Always down')}</div>
+    <p class="hint">Nearest: at 15 min, 8 min or more rounds up and 7 or less rounds down (like the "8-minute rule" many payers use for 15-minute units).</p>
+    <label>Round</label><div class="chips">${ch('per', 'session', 'Each session')}${ch('per', 'total', 'The total')}</div>
+    <p class="hint">${esc(ruleText(r))}</p>
+    <div class="btns"><button class="primary" data-a="close">Done</button></div>`, '[aria-pressed=true]');
+}
+
+// ============================================================
+// AGE (nothing here is saved)
+// ============================================================
+const A = {dates: [{label: 'Today', today: true}, {label: 'Assessment', date: ''}]};
+const dim = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+const dnum = o => Date.UTC(o.y, o.m, o.d) / 86400000;
+function parseDate(s){
+  const m = String(s).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (!m) return null;
+  const o = {y: +m[3], m: +m[1] - 1, d: +m[2]};
+  if (o.m < 0 || o.m > 11 || o.d < 1 || o.d > dim(o.y, o.m) || o.y < 1900 || o.y > 2100) return null;
+  return o;
+}
+const fmtDate = o => new Date(Date.UTC(o.y, o.m, o.d)).toLocaleDateString('en-US', {timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'});
+// The date k months after birth. Short months: the last day of the month.
+function anniv(b, k){ const t = b.m + k, y = b.y + Math.floor(t/12), m = ((t % 12) + 12) % 12; return {y, m, d: Math.min(b.d, dim(y, m))}; }
+function ageOn(b, on){
+  if (dnum(on) < dnum(b)) return null;
+  let months = (on.y - b.y)*12 + (on.m - b.m);
+  if (dnum(anniv(b, months)) > dnum(on)) months--;
+  return {months, y: Math.floor(months/12), mo: months % 12, d: dnum(on) - dnum(anniv(b, months))};
+}
+function ageText(a, roundDays){
+  let mo = a.months; const up = roundDays && a.d >= 15; if (up) mo++;
+  return {main: `${Math.floor(mo/12)};${mo % 12}`, words: `${plural(a.y, 'year')}, ${plural(a.mo, 'month')}, ${plural(a.d, 'day')}`,
+    extra: `${a.y};${a.mo};${a.d} · ${a.months} months total${up ? ' · rounded up' : ''}`};
+}
+function autoDate(el){
+  const v = el.value, segs = v.split('/');
+  if (segs.slice(0, -1).some(x => x.length !== 2) || /[^\d/]/.test(v)) return;
+  const d = v.replace(/\D/g, '').slice(0, 8);
+  el.value = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+}
+function aRows(){
+  $('a-dates').innerHTML = `<div class="ages">${A.dates.map((r, i) => `<div class="drow">
+    <div class="top"><input aria-label="Name of this date" data-lab="${i}" value="${esc(r.label)}" maxlength="30">${r.today ? '' : `<button class="x" data-a="aDel" data-i="${i}" aria-label="Remove ${esc(r.label)}">×</button>`}</div>
+    ${r.today ? `<div style="grid-column:1/-1" class="sub">${fmtDate(today())}</div>` : `<input style="grid-column:1/-1" inputmode="numeric" placeholder="MM/DD/YYYY" data-dt="${i}" value="${esc(r.date || '')}" aria-label="${esc(r.label)} date" autocomplete="off">`}
+    <div class="res" id="ar-${i}"></div></div>`).join('')}</div>`;
+  aCalc();
+}
+function aCalc(){
+  const b = parseDate($('a-dob').value), rd = SET.ageRound, note = $('a-dobnote');
+  note.className = 'prev';
+  if (!b){ note.className = $('a-dob').value ? 'prev err' : 'prev'; note.textContent = $('a-dob').value ? 'Use MM/DD/YYYY, a real date.' : 'Type the date of birth, for example 05312022.'; }
+  else note.textContent = b.m === 1 && b.d === 29 ? 'Born Feb 29: in other years the birthday counts on Feb 28 (some places use Mar 1).'
+    : b.d > 28 ? `Born on the ${b.d}${b.d === 31 ? 'st' : 'th'}: in shorter months the month is complete on the last day.` : fmtDate(b);
+  A.dates.forEach((r, i) => {
+    const el = $('ar-' + i); if (!el) return;
+    const on = r.today ? today() : parseDate(r.date);
+    if (!b){ el.innerHTML = ''; return; }
+    if (!on){ el.innerHTML = r.date ? '<span class="prev err">Use MM/DD/YYYY.</span>' : '<span class="prev">Type a date.</span>'; return; }
+    const a = ageOn(b, on);
+    if (!a){ el.innerHTML = '<span class="prev err">This date is before the birth date.</span>'; return; }
+    const t = ageText(a, rd);
+    el.innerHTML = `<b>${t.main}</b><span>${t.words}</span><span class="note">${t.extra}</span>`;
+  });
+  const out = $('a-turn'), v = $('a-n').value.trim().toLowerCase(); let k = null, m;
+  if ((m = v.match(/^(\d{1,2})(?:\s*;\s*(\d{1,2}))?$/)) && (!m[2] || +m[2] < 12)) k = +m[1]*12 + (m[2] ? +m[2] : 0);
+  else if ((m = v.match(/^(\d{1,3})\s*(m|mo|mos|months?)$/))) k = +m[1];
+  if (!b){ out.textContent = 'Type the date of birth first.'; return; }
+  if (!v){ out.innerHTML = '<span class="sub">Type an age, like 5, 3;6 or 30 mo.</span>'; return; }
+  if (k === null){ out.innerHTML = '<span class="prev err">Type 5, 3;6 or 30 mo.</span>'; return; }
+  const now = today(), when = anniv(b, k), dt = dnum(when) - dnum(now);
+  const label = k % 12 ? `${Math.floor(k/12)};${k % 12}` : `${k/12}`;
+  let rel;
+  if (dt === 0) rel = 'that is today';
+  else { const later = dt > 0, a = later ? ageOn(now, when) : ageOn(when, now);
+    const span = [a.y && plural(a.y, 'year'), a.mo && plural(a.mo, 'month'), a.d && plural(a.d, 'day')].filter(Boolean).join(', ');
+    rel = later ? `in ${span}` : `${span} ago`; }
+  out.innerHTML = `${esc($('a-who').value.trim() || 'They')} ${dt < 0 ? 'turned' : 'turns'} <b>${label}</b> on <b>${fmtDate(when)}</b><div class="sub">${rel}${k >= 12 && k % 12 === 0 ? '' : ` · ${k} months`}</div>`;
+}
+
+// ============================================================
+// SUPERVISION (saved on this device)
+// RBT record: {id, name, updated, months: {'YYYY-MM': {hours, expect, updated, contacts: [{id, date:'MM/DD', min, ind, obs, by}]}}}
+// ============================================================
+const S = {month: ''};
+const mKey = (y, m) => `${y}-${pad2(m + 1)}`;
+const thisMonth = () => { const t = today(); return mKey(t.y, t.m); };
+const mParts = k => ({y: +k.slice(0, 4), m: +k.slice(5) - 1});
+const monthName = k => { const p = mParts(k); return new Date(Date.UTC(p.y, p.m, 1)).toLocaleDateString('en-US', {timeZone: 'UTC', month: 'long', year: 'numeric'}); };
+function shiftMonth(k, n){ const p = mParts(k), t = p.m + n; return mKey(p.y + Math.floor(t/12), ((t % 12) + 12) % 12); }
+function monthState(k){ const p = mParts(k), t = today();
+  if (t.y > p.y || (t.y === p.y && t.m > p.m)) return {done: true};
+  if (t.y === p.y && t.m === p.m) return {done: false, now: true, left: dim(p.y, p.m) - t.d};
+  return {done: false, future: true}; }
+function parseHours(s){ s = String(s).trim(); if (!s) return null; if (/^\d*\.?\d+$/.test(s)) return +s;
+  const m = parseDur(s.includes(':') || /[hm]/i.test(s) ? s : s + 'h'); return m === null ? NaN : m/60; }
+const recOf = (r, k) => r.months[k] || null;
+function check(rec, st){
+  const R = RULES.rbt, cs = rec ? rec.contacts : [], hours = rec ? rec.hours : null;
+  const svc = hours == null ? null : Math.round(hours * 60), sup = cs.reduce((a, x) => a + x.min, 0);
+  const need = svc == null ? null : svc * R.pct, n = cs.length, ind = cs.filter(x => x.ind).length, obs = cs.filter(x => x.obs).length;
+  const ok = {pct: need != null && sup >= need - 1e-9, contacts: n >= R.contacts, ind: ind >= R.individual, obs: obs >= R.observations};
+  const miss = [];
+  if (need == null) miss.push('service hours');
+  else if (!ok.pct) miss.push(`${fmtHM(ceilMin(need - sup))} more supervision`);
+  if (!ok.contacts) miss.push(`${R.contacts - n} more contact${R.contacts - n > 1 ? 's' : ''}`);
+  if (!ok.ind) miss.push('an individual contact');
+  if (!ok.obs) miss.push('an observation with a client');
+  let status;
+  if (svc == null) status = n ? 'hrs' : 'none';
+  else if (svc === 0) status = 'zero';
+  else status = !miss.length ? 'ok' : st.done ? 'bad' : 'run';
+  const expMin = rec && rec.expect ? Math.round(rec.expect*60) : 0;
+  const plan = !st.done && svc != null && expMin > svc ? {need: ceilMin(expMin*R.pct), more: Math.max(0, ceilMin(expMin*R.pct - sup))} : null;
+  return {svc, sup, need, n, ind, obs, ok, miss, status, plan};
+}
+const TAG = {ok: ['ok', 'Met'], bad: ['bad', 'Under'], run: ['run', 'Not yet'], zero: ['zero', 'No hours'], none: ['none', 'Not entered'], hrs: ['hrs', 'Hours missing']};
+const tagOf = (x, st) => x.status === 'ok' && !st.done ? ['ok', 'On track'] : TAG[x.status];
+const sorted = () => DB.rbts.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'}));
+function sRender(){
+  const k = S.month, st = monthState(k), list = sorted();
+  $('s-month').textContent = monthName(k) + (st.now ? ' · now' : '');
+  const res = list.map(r => check(recOf(r, k), st)), cnt = s => res.filter(x => x.status === s).length;
+  $('s-sum').textContent = list.length ? [plural(list.length, 'RBT'), cnt('ok') && `${cnt('ok')} ${st.done ? 'met' : 'on track'}`, st.done ? cnt('bad') && `${cnt('bad')} under` : cnt('run') && `${cnt('run')} not yet`,
+    cnt('none') && `${cnt('none')} not entered`, cnt('hrs') && `${cnt('hrs')} missing hours`, cnt('zero') && `${cnt('zero')} with no hours`,
+    st.done ? 'month finished' : st.now ? (st.left ? `${plural(st.left, 'day')} left after today` : 'last day of the month') : 'month not started'].filter(Boolean).join(' · ') : '';
+  const yn = (b, t) => `<span class="${b ? 'y' : 'n'}">${b ? '✓' : '✗'} ${t}</span>`;
+  $('s-cards').innerHTML = list.map((r, i) => { const x = res[i], rec = recOf(r, k), [cls, word] = tagOf(x, st), pc = x.need ? Math.min(100, x.sup / x.need * 100) : (x.need === 0 ? 100 : 0);
+    let body;
+    if (x.status === 'none') body = '<span class="soft">Nothing entered for this month. Tap to add service hours and contacts.</span>';
+    else if (x.status === 'zero' && !x.n) body = '<span class="line">No service hours this month: no supervision needed.</span>';
+    else body = `${x.need == null ? `<span class="line">${fmtHM(x.sup)} supervised · <b>enter service hours</b></span>` : `<span class="line">${fmtHM(x.sup)} of ${fmtHM(ceilMin(x.need))} needed <span class="sub">(5% of ${fmtNum(rec.hours)} h${st.done ? '' : ' so far'})</span></span>
+      <span class="meter"><i style="width:${pc}%"></i></span>`}
+      <span class="checks">${yn(x.ok.contacts, plural(x.n, 'contact'))}${yn(x.ok.ind, x.ind + ' individual')}${yn(x.ok.obs, x.obs ? 'observed' : 'not observed')}</span>
+      ${x.miss.length && x.status !== 'zero' ? `<span class="${x.status === 'bad' ? 'miss' : 'soft'}">${st.done ? 'Short: ' : 'Still needs: '}${x.miss.join(', ')}</span>` : ''}
+      ${x.plan ? `<span class="soft">If ${fmtNum(rec.expect)} h this month: ${fmtHM(x.plan.need)} needed in all, so plan ${fmtHM(x.plan.more)} more.</span>` : ''}`;
+    return `<button class="rbt ${cls}" data-a="sOpen" data-id="${r.id}"><span class="av" aria-hidden="true">${esc(r.name.slice(0, 3))}</span><span class="tx">
+      <span class="hd"><b style="flex:1">${esc(r.name)}</b><span class="tag ${cls}">${word}</span></span>${body}</span></button>`; }).join('');
+  const td = (b, n) => `<td class="${b ? 'y' : 'n'}">${b ? '✓' : '✗'} ${n}</td>`;
+  $('s-table').innerHTML = list.length ? `<tr><th>RBT</th><th>Service hours</th><th>Needed (5%)</th><th>Supervised</th><th>Contacts</th><th>Individual</th><th>Observed</th><th>Status</th><th>What's missing</th></tr>` +
+    list.map((r, i) => { const x = res[i], rec = recOf(r, k), [cls, word] = tagOf(x, st), blank = x.status === 'none' || (x.status === 'zero' && !x.n);
+      return `<tr class="click" data-a="sOpen" data-id="${r.id}" tabindex="0"><td><b>${esc(r.name)}</b></td>
+        <td>${x.svc == null ? '–' : fmtNum(rec.hours) + ' h' + (st.done ? '' : ' so far')}${rec && rec.expect && !st.done ? `<div class="sub">expect ${fmtNum(rec.expect)} h</div>` : ''}</td>
+        <td>${x.need == null ? '–' : fmtHM(ceilMin(x.need))}</td><td>${x.status === 'none' ? '–' : fmtHM(x.sup)}</td>
+        ${blank ? '<td class="sub">–</td>'.repeat(3) : td(x.ok.contacts, x.n) + td(x.ok.ind, x.ind) + td(x.ok.obs, x.obs)}
+        <td><span class="tag ${cls}">${word}</span></td><td class="sub">${x.status === 'none' ? 'click to enter' : x.status === 'zero' ? 'nothing needed' : x.miss.join(', ') || (x.plan ? '' : '—')}${x.plan ? `<div>plan ${fmtHM(x.plan.more)} more for ${fmtNum(rec.expect)} h</div>` : ''}</td></tr>`; }).join('') : '';
+  $('s-empty').innerHTML = list.length ? '' : `<div class="empty"><b>No RBTs yet.</b><br>Add each RBT you supervise by initials or a nickname. Then, each month, enter their service hours and your supervision contacts. The app shows who is on track and what is missing.</div>`;
+  remind();
+}
+// Detail sheet for one RBT in the shown month.
+function sOpen(id, keepScroll){
+  const r = DB.rbts.find(x => x.id === id); if (!r) return closeSheet();
+  SHEET = {kind: 'rbt', id};
+  const k = S.month, st = monthState(k), rec = recOf(r, k) || {hours: null, expect: null, contacts: []}, p = mParts(k), t = today();
+  const scroll = keepScroll ? $('pane').scrollTop : 0;
+  openSheet(`<h3>${esc(r.name)} · ${monthName(k)}</h3>
+    <div class="grid2"><div><label for="d-name">Initials or nickname</label><input id="d-name" value="${esc(r.name)}" maxlength="${CONFIG.nameMax}" autocomplete="off"></div>
+    <div><label for="d-hours">Service hours${st.done ? '' : ' so far'}</label><input id="d-hours" inputmode="decimal" value="${rec.hours == null ? '' : fmtNum(rec.hours)}" placeholder="e.g. 112.5"></div></div>
+    ${st.done ? '' : `<label for="d-exp">Expected hours for the whole month (optional)</label><input id="d-exp" inputmode="decimal" value="${rec.expect ? fmtNum(rec.expect) : ''}" placeholder="e.g. 130">`}
+    <p class="prev" id="d-msg">Hours spent providing ABA services this month, from your schedule or billing.</p>
+    <ul class="cl" id="d-checks"></ul>
+    <label>Supervision contacts</label>
+    <div class="clist">${rec.contacts.map(c => `<div class="crow"><span><b>${esc(c.date)}</b> · ${fmtHM(c.min)} · ${c.ind ? 'Individual' : 'Group'}${c.obs ? ' · observed' : ''}${c.by ? ' · by ' + esc(c.by) : ''}</span><button class="x" data-a="cDel" data-id="${r.id}" data-c="${c.id}" aria-label="Remove contact on ${esc(c.date)}">×</button></div>`).join('') || '<p class="sub">None yet.</p>'}</div>
+    <div class="addc"><b>Add a contact</b>
+      <div class="grid2" style="margin-top:6px"><div><label for="n-date" style="margin-top:0">Date (MM/DD)</label><input id="n-date" inputmode="numeric" autocomplete="off" value="${pad2(p.m + 1)}/${st.now ? pad2(t.d) : ''}"></div>
+      <div><label for="n-min" style="margin-top:0">Length</label><input id="n-min" placeholder="60 or 1h30" autocapitalize="off" autocomplete="off"></div></div>
+      <div class="chips" style="margin-top:10px" role="group" aria-label="Contact type"><button data-a="nType" data-v="1" aria-pressed="true" id="n-ind">Individual</button><button data-a="nType" data-v="0" aria-pressed="false" id="n-grp">Group (2-${RULES.rbt.groupMax} RBTs)</button></div>
+      <p class="hint">Face to face and in real time: in person or live video. Phone calls and email don't count.</p>
+      <label class="ck" style="margin-top:10px"><input type="checkbox" id="n-obs"> Observed the RBT working with a client</label>
+      <label for="n-by">By (optional: initials of the supervisor, if not you)</label><input id="n-by" maxlength="${CONFIG.nameMax}" autocomplete="off">
+      <p class="prev err" id="n-msg"></p>
+      <button class="primary" style="width:100%;margin-top:4px" data-a="cAdd" data-id="${r.id}">Add contact</button></div>
+    <div class="btns"><button class="danger" data-a="sDel" data-id="${r.id}">Remove RBT</button><button class="primary" data-a="close">Done</button></div>`, keepScroll ? '#n-min' : null);
+  $('pane').scrollTop = scroll;
+  dChecks(r);
+}
+function dChecks(r){
+  const st = monthState(S.month), rec = recOf(r, S.month), x = check(rec, st), el = $('d-checks'); if (!el) return;
+  if (x.status === 'none'){ el.innerHTML = '<li><i>–</i>Enter service hours and add contacts.</li>'; return; }
+  if (x.status === 'zero' && !x.n){ el.innerHTML = '<li><i>–</i>No service hours: no supervision needed this month.</li>'; return; }
+  const items = [
+    [x.ok.pct, x.need == null ? `${fmtHM(x.sup)} supervised; enter service hours to check 5%` : `Supervision ${fmtHM(x.sup)} of ${fmtHM(ceilMin(x.need))} needed (5% of ${fmtNum(rec.hours)} h)`],
+    [x.ok.contacts, `${plural(x.n, 'contact')} (at least ${RULES.rbt.contacts})`],
+    [x.ok.ind, `${x.ind} individual (at least ${RULES.rbt.individual})`],
+    [x.ok.obs, x.obs ? `Observed with a client in ${plural(x.obs, 'contact')}` : 'Not yet observed with a client']];
+  el.innerHTML = items.map(([b, t]) => `<li><i class="${b ? 'y' : 'n'}">${b ? '✓' : '✗'}</i>${esc(t)}</li>`).join('') +
+    (x.plan ? `<li><i>→</i>If ${fmtNum(rec.expect)} h this month: ${fmtHM(x.plan.need)} needed in all, so plan ${fmtHM(x.plan.more)} more.</li>` : '');
+}
+function ensureRec(r){ return r.months[S.month] || (r.months[S.month] = {hours: null, expect: null, contacts: [], updated: Date.now()}); }
+// Typing in the detail sheet saves as you go.
+const pendingRbt = new Map();
+function saveRbtSoon(r){ clearTimeout(pendingRbt.get(r.id)?.t); pendingRbt.set(r.id, {r, t: setTimeout(() => { pendingRbt.delete(r.id); saveRbt(r); }, 250)}); }
+function flushSaves(){ for (const {r, t} of pendingRbt.values()){ clearTimeout(t); saveRbt(r); } pendingRbt.clear(); if (setT){ clearTimeout(setT); setT = null; if (canSave) idb.put('meta', SET, 'settings').catch(storageFail); } }
+function dInput(id){
+  const r = DB.rbts.find(x => x.id === id); if (!r) return;
+  const msg = $('d-msg'), name = $('d-name').value.trim().slice(0, CONFIG.nameMax);
+  const h = parseHours($('d-hours').value), e = $('d-exp') ? parseHours($('d-exp').value) : null;
+  let bad = '';
+  if (Number.isNaN(h) || (h != null && (h < 0 || h > 744))) bad = 'Service hours: type a number like 112.5 or 112:30.';
+  else if (Number.isNaN(e) || (e != null && (e < 0 || e > 744))) bad = 'Expected hours: type a number like 130.';
+  else if (!name) bad = 'Type initials or a nickname.';
+  else if (nameTaken(name, r)) bad = `There is already an RBT called ${name}.`;
+  msg.className = bad ? 'prev err' : 'prev';
+  msg.textContent = bad || (fullName(name) ? 'That looks like a full name. Initials or a nickname are safer.' : 'Saved on this device.');
+  if (bad) return;
+  r.name = name;
+  const rec = r.months[S.month];
+  if (h != null || e != null || rec){ const rr = ensureRec(r); rr.hours = h; rr.expect = e || null; rr.updated = Date.now(); }
+  saveRbtSoon(r);
+  dChecks(r); sRender();
+}
+const fullName = n => /^[A-Z][a-z]{2,}\s+[A-Z][a-z]{2,}/.test(n);
+function addRbtSheet(){
+  SHEET = {kind: 'add'};
+  openSheet(`<h3>Add an RBT</h3><label for="a-name">Initials or nickname</label><input id="a-name" maxlength="${CONFIG.nameMax}" autocomplete="off" placeholder="e.g. JM">
+    <p class="hint">Initials or a nickname only. The list is kept on this device and in your backup file.</p><p class="prev err" id="a-msg"></p>
+    <div class="btns"><button data-a="close">Cancel</button><button class="primary" data-a="sAddGo">Add</button></div>`, '#a-name');
+}
+function addRbt(){
+  const name = $('a-name').value.trim().slice(0, CONFIG.nameMax), msg = $('a-msg');
+  if (!name) return msg.textContent = 'Type initials or a nickname.';
+  if (DB.rbts.some(x => x.name.toLowerCase() === name.toLowerCase())) return msg.textContent = `There is already an RBT called ${name}.`;
+  if (fullName(name) && !msg.dataset.warned){ msg.dataset.warned = '1'; return msg.textContent = 'That looks like a full name. Use initials or a nickname, or tap Add again to keep it.'; }
+  const r = {id: uid(), name, months: {}, updated: Date.now()};
+  DB.rbts.push(r); saveRbt(r); sRender(); sOpen(r.id);
+}
+function addContact(id){
+  const r = DB.rbts.find(x => x.id === id); if (!r) return;
+  const p = mParts(S.month), dm = $('n-date').value.trim().match(/^(\d{1,2})\/(\d{1,2})$/), mins = parseDur($('n-min').value), msg = $('n-msg');
+  if (!dm || +dm[1] !== p.m + 1 || +dm[2] < 1 || +dm[2] > dim(p.y, p.m)) return msg.textContent = `Use a date in ${monthName(S.month)}, like ${pad2(p.m + 1)}/15.`;
+  const t = today(); if (Date.UTC(p.y, p.m, +dm[2]) > Date.UTC(t.y, t.m, t.d)) return msg.textContent = 'That date is after today. Add a contact once it has happened.';
+  if (!mins) return msg.textContent = 'Type the length, like 60 or 1h30.';
+  if (mins > 12*60) return msg.textContent = 'That is over 12 hours. A number alone is minutes: type 60 for one hour.';
+  const rec = ensureRec(r);
+  rec.contacts.push({id: uid(), date: `${pad2(+dm[1])}/${pad2(+dm[2])}`, min: mins, ind: $('n-ind').getAttribute('aria-pressed') === 'true', obs: $('n-obs').checked, by: $('n-by').value.trim().slice(0, CONFIG.nameMax)});
+  rec.contacts.sort((a, b) => a.date.localeCompare(b.date)); rec.updated = Date.now();
+  saveRbt(r); sRender(); sOpen(id, true); toast('Contact added.');
+}
+function delContact(id, cid){
+  const r = DB.rbts.find(x => x.id === id), rec = r && recOf(r, S.month); if (!rec) return;
+  const i = rec.contacts.findIndex(c => c.id === cid); if (i < 0) return;
+  const [c] = rec.contacts.splice(i, 1), k = S.month; rec.updated = Date.now(); saveRbt(r); sRender(); sOpen(id, true);
+  toastUndo(`Removed the ${c.date} contact.`, () => { const rr = r.months[k] || (r.months[k] = {hours: null, expect: null, contacts: []}); rr.contacts.push(c); rr.contacts.sort((a, b) => a.date.localeCompare(b.date)); rr.updated = Date.now(); saveRbt(r); sRender(); if (SHEET && SHEET.id === id) sOpen(id, true); });
+}
+function delRbt(id){
+  const r = DB.rbts.find(x => x.id === id); if (!r) return;
+  const n = Object.values(r.months).filter(m => m.hours != null || m.contacts.length).length;
+  ask(`Remove ${r.name}?`, `This deletes ${esc(r.name)} and ${plural(n, 'month')} of hours and contacts from this device. It cannot be undone, but a backup file saved earlier still has them.`, 'Remove', async () => {
+    clearTimeout(pendingRbt.get(id)?.t); pendingRbt.delete(id); DB.rbts = DB.rbts.filter(x => x !== r); changed(); try { if (canSave) await idb.del('rbts', id); } catch (e) { storageFail(e); }
+    sRender(); toast(`${r.name} removed.`); });
+}
+function monthLines(k){
+  const st = monthState(k), lines = [`Supervision check, ${monthName(k)}${st.done ? '' : ' (so far)'}`, ''];
+  sorted().forEach(r => { const rec = recOf(r, k), x = check(rec, st);
+    if (x.status === 'none') return lines.push(`${r.name}: nothing entered`);
+    lines.push(`${r.name}: ${x.svc == null ? '? h' : fmtNum(rec.hours) + ' h'} service, ${fmtHM(x.sup)} supervised${x.need == null ? '' : ` (needs ${fmtHM(ceilMin(x.need))})`}, ${plural(x.n, 'contact')}, ${x.ind} individual, ${x.obs ? 'observed' : 'not observed'} -> ${tagOf(x, st)[1]}${x.miss.length && x.status !== 'zero' ? ' (' + x.miss.join(', ') + ')' : ''}`); });
+  lines.push('', 'Rules: 5% of monthly service hours, 2+ contacts (1+ individual), 1+ observation with a client. BACB RBT Handbook 10/2026.');
+  return lines.join('\n');
+}
+function summarySheet(){
+  SHEET = {kind: 'sum'};
+  openSheet(`<h3>Summary for my records</h3><p class="hint">${monthName(S.month)}. Copy it into an email or note, or save a spreadsheet file of every month for Excel.</p>
+    <textarea readonly aria-label="Summary" id="sum-text">${esc(monthLines(S.month))}</textarea>
+    <div class="btns"><button data-a="sumCopy">Copy</button><button data-a="csv">Spreadsheet file</button></div><div class="btns" style="margin-top:8px"><button class="primary" data-a="close">Close</button></div>`);
+}
+// Spreadsheet (CSV): one row per RBT per month, then one row per contact.
+function csvCell(v){ v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }
+function csvText(){
+  const rows = [['Month', 'RBT', 'Service hours', 'Needed (min)', 'Supervised (min)', 'Contacts', 'Individual', 'Observed', 'Status', 'Missing']];
+  const months = [...new Set(DB.rbts.flatMap(r => Object.keys(r.months)))].sort();
+  months.forEach(k => { const st = monthState(k); sorted().forEach(r => { const rec = recOf(r, k); if (!rec) return; const x = check(rec, st);
+    rows.push([k, r.name, rec.hours ?? '', x.need == null ? '' : ceilMin(x.need), x.sup, x.n, x.ind, x.obs, tagOf(x, st)[1], x.status === 'zero' ? '' : x.miss.join('; ')]); }); });
+  rows.push([], ['Month', 'RBT', 'Date', 'Minutes', 'Type', 'Observed', 'By']);
+  months.forEach(k => sorted().forEach(r => (recOf(r, k)?.contacts || []).forEach(c => rows.push([k, r.name, `${k.slice(0, 4)}-${c.date.replace('/', '-')}`, c.min, c.ind ? 'Individual' : 'Group', c.obs ? 'yes' : 'no', c.by || '']))));
+  return '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+}
+
+// ============================================================
+// BACKUP (same approach as the tracker and visuals maker)
+// A backup file holds every RBT, month and contact plus settings. It is saved to Downloads, or (Chrome on
+// Android and computers) to a folder picked once, where the app then saves one every week by itself.
+// ============================================================
+const canFolder = 'showDirectoryPicker' in self;
+let FOLDER = null;
+const contactCount = () => DB.rbts.reduce((a, r) => a + Object.values(r.months).reduce((b, m) => b + m.contacts.length, 0), 0);
+const due = () => DB.rbts.length > 0 && (contactCount() >= 5 || daysSince(SET.firstUse || Date.now()) >= 3) && (SET.changedAt || 0) > (SET.lastBackup || 0) && (!SET.lastBackup || daysSince(SET.lastBackup) >= CONFIG.backupEveryDays);
+function backupFile(){
+  const {round, keypad, ageRound} = SET;
+  const text = JSON.stringify({app: 'aba-tools-calculators', format: 1, saved: new Date().toISOString(), rbts: DB.rbts, settings: {round, keypad, ageRound}});
+  return {name: 'calculators-backup-' + day() + '.json', text, size: new Blob([text]).size};
+}
+function backupDone(){ SET.lastBackup = Date.now(); saveSettings(); }
+function backup(){ try { const f = backupFile(); download(f.name, f.text, 'application/json'); backupDone(); render(); toast(`Backup file saved to Downloads (${kb(f.size)}). Keep it somewhere private.`, 4000); } catch (e) { toast('Could not make the backup file.'); } }
+async function writeToFolder(askPerm){ if (!FOLDER) return false; const o = {mode: 'readwrite'}; let p = await FOLDER.queryPermission(o);
+  if (p !== 'granted' && askPerm) p = await FOLDER.requestPermission(o); if (p !== 'granted') return false;
+  const f = backupFile(), fh = await FOLDER.getFileHandle(f.name, {create: true}), w = await fh.createWritable(); await w.write(f.text); await w.close(); backupDone(); return f; }
+let autoBusy = false;
+async function autoBackup(){ if (!FOLDER || !due() || autoBusy) return; autoBusy = true; try { const f = await writeToFolder(false); if (f){ render(); toast(`Weekly backup saved to “${FOLDER.name}” (${kb(f.size)})`); } } catch (e) {} finally { autoBusy = false; } }
+async function pickFolder(){ try { const h = await showDirectoryPicker({id: 'calculators-backups', mode: 'readwrite'}); FOLDER = h; if (canSave) await idb.put('meta', h, 'folder'); const f = await writeToFolder(true); render();
+  toast(f ? `Backup saved to “${h.name}” (${kb(f.size)}). Next one in ${CONFIG.backupEveryDays} days.` : 'Folder chosen, but saving was not allowed.', 4000); } catch (e) { if (e && e.name !== 'AbortError') toast("Couldn't use that folder. Try another, such as Documents."); } }
+async function folderSave(){ try { const f = await writeToFolder(true); render(); toast(f ? `Backup saved to “${FOLDER.name}” (${kb(f.size)})` : 'Saving to the folder was not allowed.'); } catch (e) { toast("Couldn't save to the folder. Use “Save a backup file” instead."); } }
+async function forgetFolder(){ FOLDER = null; if (canSave) await idb.del('meta', 'folder').catch(() => {}); render(); toast('The app no longer saves to that folder.'); }
+function remind(){
+  const el = $('remind');
+  el.innerHTML = due() && SET.snooze !== day() ? `<div class="tip"><b>Time for this week's backup.</b>${SET.lastBackup ? 'Last backup was ' + sinceTxt(SET.lastBackup) : 'No backup yet'}. If this device is lost or its browser data is cleared, your supervision records are gone.
+    <div class="row2">${FOLDER ? `<button data-a="folderSave">Save to “${esc(FOLDER.name)}”</button>` : ''}<button data-a="backup">${FOLDER ? 'Download instead' : 'Save backup'}</button><button class="plain" data-a="snooze">Not today</button></div></div>` : '';
+}
+// Cleaning: anything read from storage or a backup file is checked before use.
+function cleanRbt(r){
+  if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !/^[a-z0-9]{1,40}$/i.test(r.id)) return null;
+  const name = String(r.name ?? '').trim().slice(0, CONFIG.nameMax); if (!name) return null;
+  const months = {}, src = r.months && typeof r.months === 'object' ? r.months : {};
+  for (const k of Object.keys(src)){ if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(k)) continue; const m = src[k]; if (!m || typeof m !== 'object') continue;
+    const num = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 744) ? v : null;
+    const mm = +k.slice(5), y = +k.slice(0, 4);
+    const contacts = (Array.isArray(m.contacts) ? m.contacts : []).filter(c => c && typeof c === 'object').map(c => {
+      const dm = typeof c.date === 'string' ? /^(\d{2})\/(\d{2})$/.exec(c.date) : null; if (!dm || +dm[1] !== mm || +dm[2] < 1 || +dm[2] > dim(y, mm - 1)) return null;
+      const min = Math.round(+c.min); if (!Number.isFinite(min) || min <= 0 || min > 12*60) return null;
+      return {id: typeof c.id === 'string' && /^[a-z0-9]{1,40}$/i.test(c.id) ? c.id : uid(), date: dm[0], min, ind: c.ind === true, obs: c.obs === true, by: String(c.by ?? '').slice(0, CONFIG.nameMax)};
+    }).filter(Boolean).slice(0, 500);
+    const up = +m.updated;
+    months[k] = {hours: num(m.hours), expect: num(m.expect), contacts, updated: Number.isFinite(up) && up > 0 ? up : 0};
+  }
+  const up = +r.updated;
+  return {id: r.id, name, months, updated: Number.isFinite(up) && up > 0 ? up : 0};
+}
+const nameTaken = (n, me) => DB.rbts.some(x => x !== me && x.name.toLowerCase() === n.toLowerCase());
+function uniqueName(n){ if (!nameTaken(n)) return n; for (let i = 2; ; i++){ const t = ` (${i})`, c = n.slice(0, CONFIG.nameMax - t.length) + t; if (!nameTaken(c)) return c; } }
+async function restore(file){
+  let data; try { data = JSON.parse(await file.text()); } catch (e) {}
+  if (!data || data.app !== 'aba-tools-calculators' || !Array.isArray(data.rbts)){ toast('That file is not a calculators backup.'); return; }
+  const list = data.rbts.map(cleanRbt).filter(Boolean);
+  ask(`Add ${plural(list.length, 'RBT')} from this backup?`, 'Nothing on this device is deleted. RBTs already here are matched; for each month the newer copy is kept.', 'Add them', async () => {
+    let added = 0, updated = 0;
+    for (const b of list){
+      let r = DB.rbts.find(x => x.id === b.id);
+      if (!r){ b.name = uniqueName(b.name); DB.rbts.push(b); added++; if (canSave) await idb.put('rbts', b).catch(storageFail); continue; }
+      let ch = false;
+      for (const [k, m] of Object.entries(b.months)){ const mine = r.months[k]; if (!mine || (m.updated || 0) > (mine.updated || 0)){ r.months[k] = m; ch = true; } }
+      if (b.updated > r.updated && !DB.rbts.some(x => x !== r && x.name.toLowerCase() === b.name.toLowerCase())){ r.name = b.name; ch = true; }
+      if (ch){ updated++; r.updated = Math.max(r.updated, b.updated); if (canSave) await idb.put('rbts', r).catch(storageFail); }
+    }
+    if (data.settings && data.settings.round && !SET.roundSet){ const R = data.settings.round;
+      if ([15, 6, 1].includes(R.step) && ['nearest', 'up', 'down'].includes(R.dir) && ['session', 'total'].includes(R.per)) { SET.round = {step: R.step, dir: R.dir, per: R.per}; saveSettings(); } }
+    if (added || updated) changed();
+    render(); toast(`Added ${added}, updated ${updated}. Newer months on this device were kept.`, 4000);
+  });
+}
+
+// ============================================================
+// ABOUT
+// ============================================================
+function aboutRender(){
+  $('about-doc').innerHTML = `
+  <h3>What this is</h3><p>Three small calculators for ABA admin: add up session times with billing rounding, work out a child's age in years and months, and check each RBT's monthly supervision. Free, works offline, version ${esc(APP_VERSION)}.</p>
+  <h3>Privacy</h3><p>No account, no server, no analytics. The page is set to block every internet request. RBTs are recorded by initials or nickname only. The Age calculator saves nothing. Supervision records and your time list are kept only in this browser on this device.</p>
+  <h3>Backup</h3><p><b>Your supervision records live only in this browser.</b> Clearing the browser's data for this site, uninstalling the browser or losing the device deletes them. A backup file is a copy outside the browser that brings them back, or moves them to another phone or laptop. Opening a backup only adds or updates; it never deletes.</p>
+  <div class="row2"><button data-a="backup" ${DB.rbts.length ? '' : 'disabled'}>Save a backup file</button><label class="filebtn">Open a backup file<input type="file" accept=".json,application/json" id="restore"></label></div>
+  <p class="hint">Last backup: ${SET.lastBackup ? new Date(SET.lastBackup).toLocaleString() + ' (' + sinceTxt(SET.lastBackup) + ')' : 'never'}. A backup now is about ${kb(backupFile().size)}.</p>
+  <h3>Automatic weekly backup</h3>${canFolder ? (FOLDER ? `<p class="hint">Every ${CONFIG.backupEveryDays} days the app saves a backup to the folder “${esc(FOLDER.name)}” when you open it or make a change. If the browser asks for permission again, the weekly reminder lets you allow it with one tap.</p>
+    <div class="row2"><button data-a="folderSave">Save there now</button><button data-a="forgetFolder">Stop using this folder</button></div>`
+    : `<p class="hint">Pick a folder once and the app saves a backup there every ${CONFIG.backupEveryDays} days when you open it (the browser may sometimes ask you to allow it again). Choose one that is not inside the browser, such as Documents.</p><div class="row2"><button data-a="pickFolder" ${DB.rbts.length ? '' : 'disabled'}>Choose a backup folder</button></div>`)
+    : `<p class="hint">This browser can't save to a folder by itself, so the app reminds you every ${CONFIG.backupEveryDays} days to save a backup with one tap.</p>`}
+  <h3>Spreadsheet</h3><p class="hint">One file with every month: a row per RBT per month, then a row per contact. Opens in Excel or Google Sheets.</p><div class="row2"><button data-a="csv" ${DB.rbts.length ? '' : 'disabled'}>Save a spreadsheet file</button></div>
+  <h3>Settings</h3><label class="ck"><input type="checkbox" id="set-keypad" ${SET.keypad ? 'checked' : ''}> On a phone, use the app's keypad for session times</label>
+  <h3>Rules and sources</h3><ul>
+    <li>RBT supervision: BACB RBT Handbook (updated 10/2026), pp. 16-21. At least 5% of each calendar month's service hours; at least 2 face-to-face, real-time contacts, 1 of them individual (groups of 2-10); at least 1 observation with a client during a contact; no services, no supervision needed; each organization separately. No change to RBT supervision is announced for 2027.</li>
+    <li>"Needed" is rounded up to the whole minute, so the app never says a month is met early.</li>
+    <li>Billing rounding differs by payer and employer; the app uses the rule you choose.</li>
+    <li>The app does not check who may supervise (a BCBA or BCaBA with the supervisor training, who lists the RBT in their BACB account; the RBT may not be related to, superior to, an employer of, or in a multiple relationship with the supervisor), that supervision is about the RBT's work with clients and doesn't double as professional development, that every client has a supervisor, or what records you must keep (7 years). See the handbook.</li>
+    <li>Ages count a month as complete on the birthday's day number, or the month's last day if it is shorter.</li></ul>
+  <h3>Not affiliated</h3><p>Not affiliated with, sponsored or endorsed by the Behavior Analyst Certification Board® (BACB®). A free tool made for people who work in ABA. Not legal or billing advice. Check the current BACB handbook and your payer's rules.</p>
+  <h3>Start over</h3><div class="row2"><button class="danger" data-a="wipe" ${DB.rbts.length ? '' : 'disabled'}>Delete all supervision records</button></div>`;
+}
+
+// ============================================================
+// UI plumbing
+// ============================================================
+const TITLES = {time: 'Time', age: 'Age', sup: 'Supervision', about: 'About'};
+function tab(t){
+  if (!TITLES[t]) t = 'time';
+  SET.tab = t === 'about' ? SET.tab : t; saveSettings();
+  ['time', 'age', 'sup', 'about'].forEach(x => $(x).hidden = x !== t);
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === t));
+  $('sub').textContent = TITLES[t];
+  if (t === 'about') aboutRender();
+  if (t === 'sup') sRender();
+  if (t === 'age') aRows();
+  window.scrollTo(0, 0);
+}
+function render(){ const t = ['time', 'age', 'sup', 'about'].find(x => !$(x).hidden); if (t === 'sup') sRender(); if (t === 'about') aboutRender(); tRender(); remind(); }
+function tmode(m){ T.mode = m; $('t-add').hidden = m !== 'add'; $('t-conv').hidden = m !== 'conv';
+  document.querySelectorAll('[data-tmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tmode === m)); if (m === 'conv'){ cvTables(); cvFrom('min'); } }
+const phone = matchMedia('(max-width: 899px)');
+function setKeypad(){ const own = phone.matches && SET.keypad; $('t-in').setAttribute('inputmode', own ? 'none' : 'text'); $('time').classList.toggle('nopad', !SET.keypad); }
+phone.addEventListener('change', setKeypad);
+
+document.addEventListener('click', e => {
+  if (e.target === $('sheet')) return closeSheet();
+  const b = e.target.closest('[data-a],[data-k],[data-tab],[data-tmode]'); if (!b) return;
+  const d = b.dataset, i = +d.i;
+  if (d.k !== undefined) return key(d.k);
+  if (d.tab) return tab(d.tab);
+  if (d.tmode) return tmode(d.tmode);
+  switch (d.a){
+    case 'close': return closeSheet();
+    case 'undo': { const f = undoFn; undoFn = null; $('toast').hidden = true; return f && f(); }
+    case 'roundSheet': return roundSheet();
+    case 'setR': SET.round[d.f] = d.f === 'step' ? +d.v : d.v; SET.roundSet = true; saveSettings(); roundSheet(); tRender(); if (T.mode === 'conv'){ cvTables(); cvFrom('min'); } return;
+    case 'tEdit': T.edit = i; $('t-in').value = SET.sessions[i]; tPreview(); tRender(); $('t-in').focus({preventScroll: true}); $('t-in').scrollIntoView({block: 'center'}); return;
+    case 'tDel': { const s = SET.sessions.splice(i, 1)[0], at = i; T.edit = -1; saveSettings(); tRender(); tPreview();
+      return toastUndo(`Removed ${s}.`, () => { SET.sessions.splice(at, 0, s); saveSettings(); tRender(); }); }
+    case 'tClear': { if (!SET.sessions.length) return; const old = SET.sessions.slice(); SET.sessions = []; T.edit = -1; $('t-in').value = ''; saveSettings(); tRender(); tPreview();
+      return toastUndo(`Cleared ${plural(old.length, 'session')}.`, () => { SET.sessions = old; saveSettings(); tRender(); }); }
+    case 'tCopy': { const t = tTotals(); if (!t.n) return toast('No sessions to copy.');
+      return copyText(`${plural(t.n, 'session')}: ${fmtHM(t.tot)} (${dec2(t.tot)} h). Rounded: ${dec2(t.bill)} h${SET.round.step === 15 ? ` (${plural(t.bill/15, 'unit')} of 15 min)` : ''}. ${ruleText(SET.round)}`, 'Total'); }
+    case 'aAdd': A.dates.push({label: 'Another date', date: ''}); aRows(); return document.querySelector(`[data-dt="${A.dates.length - 1}"]`)?.focus();
+    case 'aDel': A.dates.splice(i, 1); return aRows();
+    case 'aClear': $('a-dob').value = ''; $('a-who').value = ''; $('a-n').value = ''; A.dates = [{label: 'Today', today: true}, {label: 'Assessment', date: ''}]; return aRows();
+    case 'mPrev': S.month = shiftMonth(S.month, -1); return sRender();
+    case 'mNext': S.month = shiftMonth(S.month, 1); return sRender();
+    case 'sOpen': return sOpen(d.id);
+    case 'sAddRbt': return addRbtSheet();
+    case 'sAddGo': return addRbt();
+    case 'sDel': return delRbt(d.id);
+    case 'sCopy': return summarySheet();
+    case 'sumCopy': return copyText($('sum-text').value, 'Summary');
+    case 'csv': download(`supervision-${day()}.csv`, csvText(), 'text/csv'); return toast('Spreadsheet file saved to Downloads.');
+    case 'nType': $('n-ind').setAttribute('aria-pressed', d.v === '1'); $('n-grp').setAttribute('aria-pressed', d.v === '0'); return;
+    case 'cAdd': return addContact(d.id);
+    case 'cDel': return delContact(d.id, d.c);
+    case 'backup': return backup();
+    case 'folderSave': return folderSave();
+    case 'pickFolder': return pickFolder();
+    case 'forgetFolder': return forgetFolder();
+    case 'snooze': SET.snooze = day(); saveSettings(); return remind();
+    case 'wipe': return ask('Delete all supervision records?', `This deletes ${plural(DB.rbts.length, 'RBT')} and every month and contact on this device. It cannot be undone. Save a backup file first if you might want them back.`, 'Delete all', async () => {
+      for (const {t} of pendingRbt.values()) clearTimeout(t); pendingRbt.clear(); DB.rbts = []; try { if (canSave) await idb.clear('rbts'); } catch (e) { storageFail(e); } SET.changedAt = 0; saveSettings(); render(); toast('All supervision records deleted.'); }, 'DELETE');
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('sheet').hidden) return closeSheet();
+  if (e.key === 'Enter' && e.target.id === 't-in'){ e.preventDefault(); return tAdd(); }
+  if (e.key === 'Enter' && e.target.id === 'a-name'){ e.preventDefault(); return addRbt(); }
+  if (e.key === 'Enter' && ['n-min', 'n-date', 'n-by'].includes(e.target.id)){ e.preventDefault(); return document.querySelector('[data-a="cAdd"]')?.click(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-a]')){ e.preventDefault(); sOpen(e.target.dataset.id); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 't-in') return tPreview();
+  if (t.id === 'cv-min') return cvFrom('min');
+  if (t.id === 'cv-dec') return cvFrom('dec');
+  if (t.id === 'cv-hm') return cvFrom('hm');
+  if (t.id === 'a-dob' || t.dataset.dt !== undefined){ autoDate(t); if (t.dataset.dt !== undefined) A.dates[+t.dataset.dt].date = t.value; return aCalc(); }
+  if (t.dataset.lab !== undefined){ A.dates[+t.dataset.lab].label = t.value; return; }
+  if (t.id === 'a-n' || t.id === 'a-who') return aCalc();
+  if (t.id === 'a-round'){ SET.ageRound = t.checked; saveSettings(); return aCalc(); }
+  if (['d-name', 'd-hours', 'd-exp'].includes(t.id) && SHEET && SHEET.kind === 'rbt') return dInput(SHEET.id);
+  if (t.id === 'n-date') return autoMD(t);
+  if (t.id === 'set-keypad'){ SET.keypad = t.checked; saveSettings(); return setKeypad(); }
+});
+function autoMD(el){ const v = el.value; if (/^\d{3,4}$/.test(v)) el.value = v.slice(0, 2) + '/' + v.slice(2); }
+document.addEventListener('change', e => { if (e.target.id === 'restore' && e.target.files[0]){ const f = e.target.files[0]; e.target.value = ''; restore(f); } });
+addEventListener('pagehide', flushSaves);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSaves(); if (document.visibilityState === 'visible'){ if (!$('age').hidden) aCalc(); if (!$('sup').hidden) sRender(); autoBackup(); } });
+
+// ---------- Start ----------
+async function boot(){
+  try {
+    if (!window.indexedDB) throw new Error('no idb');
+    const s = await idb.get('meta', 'settings');
+    if (s && typeof s === 'object'){
+      if (Array.isArray(s.sessions)) SET.sessions = s.sessions.filter(x => typeof x === 'string').map(x => x.slice(0, 60)).slice(0, 200);
+      const R = s.round; if (R && [15, 6, 1].includes(R.step) && ['nearest', 'up', 'down'].includes(R.dir) && ['session', 'total'].includes(R.per)) SET.round = {step: R.step, dir: R.dir, per: R.per};
+      for (const k of ['keypad', 'ageRound', 'roundSet']) if (typeof s[k] === 'boolean') SET[k] = s[k];
+      for (const k of ['lastBackup', 'changedAt', 'firstUse']) if (Number.isFinite(s[k])) SET[k] = s[k];
+      if (typeof s.snooze === 'string') SET.snooze = s.snooze;
+      if (TITLES[s.tab] && s.tab !== 'about') SET.tab = s.tab;
+    }
+    DB.rbts = (await idb.all('rbts')).map(cleanRbt).filter(Boolean);
+  } catch (e) { canSave = false; storageFail(e); }
+  if (!SET.firstUse){ SET.firstUse = Date.now(); saveSettings(); }
+  try { FOLDER = canFolder && canSave && await idb.get('meta', 'folder') || null; } catch (e) { FOLDER = null; }
+  S.month = thisMonth();
+  $('a-round').checked = SET.ageRound;
+  setKeypad(); tmode('add'); tRender(); tPreview(); tab(SET.tab); autoBackup();
+  try { navigator.storage?.persist?.(); } catch (e) {}
+}
+boot();
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
