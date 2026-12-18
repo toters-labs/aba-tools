@@ -260,11 +260,16 @@ async function cleanPhotos(){const used=new Set();DB.visuals.forEach(v=>v.items.
 const cur=()=>DB.visuals.find(v=>v.id===S.id);
 
 // ---------- Read aloud (the device's own voices) ----------
-let voices=[];
-function loadVoices(){if(!('speechSynthesis' in window))return;voices=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(S.screen==='about'&&!document.activeElement?.matches('select'))render()}
-function pickVoice(){if(!voices.length)return null;return voices.find(v=>v.voiceURI===SET.voice)||voices.find(v=>v.localService&&v.default)||voices.find(v=>v.localService)||voices[0]}
+// Only voices built into the device (localService) are used, never online ones, so the words never leave the device.
+// If there is no on-device English voice, read aloud stays silent and says how to add one.
+let voices=[],skipped=0;
+function readVoices(){if(!('speechSynthesis' in window))return;const en=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));voices=en.filter(v=>v.localService===true);skipped=en.length-voices.length}
+function loadVoices(){readVoices();if(S.screen==='about'&&!document.activeElement?.matches('select'))render()}
+function pickVoice(){if(!voices.length)readVoices();if(!voices.length)return null;return voices.find(v=>v.voiceURI===SET.voice)||voices.find(v=>v.default)||voices[0]}
+const NOVOICE='No voice on this device yet. Read aloud only uses voices built into the device, so nothing is sent online. See About to add one.';
 function say(text){text=String(text||'').trim();if(!text)return;if(!('speechSynthesis' in window)){toast('Read aloud is not available in this browser.');return}
- speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=SET.rate||0.9;speechSynthesis.speak(u)}
+ speechSynthesis.cancel();const v=pickVoice();if(!v||v.localService!==true){toast(NOVOICE,5000);return}
+ const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=SET.rate||0.9;speechSynthesis.speak(u)}
 function readAll(v){const it=v.items;
  if(v.type==='firstthen'){say(`First, ${it[0]?.w||''}. Then, ${it[1]?.w||''}.`+(v.opts.last?` Last, ${it[2]?.w||''}.`:''));return}
  if(v.type==='token'){say(`${v.title}: ${it[0].w}.`);return}
@@ -433,12 +438,14 @@ function about(){const v=pickVoice();const ok='speechSynthesis' in window;
  return `<div class="bar"><button data-act="home">‹ Back</button><h1>About</h1></div><div class="about-wrap">
  <div class="field"><p><b>Visuals maker</b> makes visual schedules, first–then boards, token boards, picture stories, picture cards and steps strips. Show them on a phone or tablet, or print them with cut lines. It works offline once it has opened.</p></div>
  <h2>Read aloud</h2>
- <div class="field">${ok?`<p>Voice: <b>${v?esc(v.name):'none found yet'}</b>${v?` · ${v.localService?'on this device (works offline)':'online voice (needs internet)'}`:''}</p>
- ${voices.length?`<label for="vc" style="margin-top:8px">Choose a voice</label><select id="vc" data-in="voice">${voices.map(x=>`<option value="${esc(x.voiceURI)}" ${v&&x.voiceURI===v.voiceURI?'selected':''}>${esc(x.name)} (${esc(x.lang)})${x.localService?' · on device':' · online'}</option>`).join('')}</select>`:''}
+ <div class="field">${ok?`<p>Read aloud uses only voices built into this device, so the words you read never leave it and it works offline.${skipped?` Online voices (${skipped} offered by this browser) are skipped.`:''}</p>
+ <p style="margin-top:8px">Voice: <b>${v?esc(v.name):'no voice on this device yet'}</b></p>
+ ${v?'':`<div class="tip" style="margin-top:8px">To add a voice: on Android, Settings › Accessibility › Text-to-speech › Install voice data. On iPhone or iPad, Settings › Accessibility › Spoken Content › Voices. On Windows, Settings › Time &amp; language › Speech › Add voices. Then come back to this page.</div>`}
+ ${voices.length>1?`<label for="vc" style="margin-top:8px">Choose a voice</label><select id="vc" data-in="voice">${voices.map(x=>`<option value="${esc(x.voiceURI)}" ${v&&x.voiceURI===v.voiceURI?'selected':''}>${esc(x.name)} (${esc(x.lang)})</option>`).join('')}</select>`:''}
  <span class="flabel" style="margin-top:8px">Speed</span><div class="seg">${[[0.7,'Slow'],[0.9,'Normal'],[1.1,'Fast']].map(([r,n])=>`<button class="${SET.rate===r?'on':''}" data-act="rate" data-v="${r}">${n}</button>`).join('')}</div>
  <button style="margin-top:10px" data-act="sayw" data-w="First, table work. Then, tablet.">🔊 Test the voice</button>
- <p class="small" style="margin-top:8px">On Android, read aloud works offline when the phone's speech voice is downloaded: Settings › Accessibility › Text-to-speech › Install voice data (the menu names differ a little between phones).</p>`:'<p>Read aloud is not available in this browser.</p>'}</div>
- <h2>Privacy</h2><div class="field"><p>Everything stays on this device: no account, no server, no tracking. The page is set to block all internet requests. Photos you add are shrunk and kept only in this browser. Use nicknames, not full names. Clearing this browser's data for this site deletes your visuals, so save a backup file now and then.</p></div>
+ ${v?`<p class="small" style="margin-top:8px">More voices: on Android, Settings › Accessibility › Text-to-speech › Install voice data (menu names differ a little between phones).</p>`:''}`:'<p>Read aloud is not available in this browser.</p>'}</div>
+ <h2>Privacy</h2><div class="field"><p>Everything stays on this device: no account, no server, no tracking. The page is set to block all internet requests, and read aloud uses only the device's own voices. Photos you add are shrunk and kept only in this browser. Use nicknames, not full names. Clearing this browser's data for this site deletes your visuals, so save a backup file now and then.</p></div>
  <h2>Backup</h2><div class="field"><p class="small" style="margin-bottom:8px">A backup file holds all your visuals and their photos. Keep it somewhere private. You can also use it to move your visuals to another phone or laptop.</p>
  <div class="seg"><button data-act="backup">Save a backup file</button><label class="filebtn" style="background:var(--soft);color:var(--ink)">Open a backup file<input type="file" accept=".json,application/json" id="restore" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>
  ${SET.lastBackup?`<p class="small" style="margin-top:6px">Last backup: ${new Date(SET.lastBackup).toLocaleString()}</p>`:''}</div>
